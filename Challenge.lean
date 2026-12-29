@@ -19,24 +19,31 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
-# The exact memory equation of a visible marginal
+# How much of a hidden environment the memory of a quantum marginal shows
 
 A finite quantum system is split into a visible part `m` and an environment `n`. The joint matrix
-evolves by `ρ′ = −i[H, ρ]`; only its partial trace over `n` is watched. The visible part then obeys
-an exact equation with three terms: an instantaneous one, one carried by the hidden part of the
-initial state, and an integral over the visible past (Nakajima 1958, Zwanzig 1960). The visible part
-needs nothing but its own present exactly when `H` has no coupling.
+evolves by `ρ′ = −i[H, ρ]`; only its partial trace over `n` is watched. The marginal then obeys an
+exact equation (Nakajima 1958, Zwanzig 1960) with three terms: an instantaneous one, a source carried
+by the hidden part of the initial state, and an integral over the visible past. The kernel of that
+integral depends on a reference matrix `τ` for the environment, which one is free to choose. How much
+of the hidden part can the kernel show?
 
-The integral term depends on the chosen reference matrix `τ`. The last theorems say how much its
-kernel shows of the hidden start. If `H` is Hermitian and `τ` is positive definite, that is, has no
-empty level, the kernel is silent exactly when there is no coupling. If `τ` has an empty level, a coupled system can have a silent kernel. If `τ` is evenly
-mixed and `H` is Hermitian, the rank of the table of kernel readings is the number of hidden
-directions the initial term can ever show.
+* There is an intrinsic answer to compare with: the number of directions of the joint matrix that
+  ever show in the marginal, `dim (all joint matrices ⧸ neverSeen H)`. No reference enters it.
+* For every reference of trace one, the rank of the table of kernel readings plus `|m|²` is at most
+  that number (`rank_memoryTable_le`).
+* For Hermitian `H` and the evenly mixed reference it is equal to it (`rank_memoryTable_mixed_eq`).
+* For Hermitian `H` and a positive definite reference, the kernel vanishes exactly when there is no
+  coupling (`kernel_silent_iff_uncoupled`). A reference with an empty level can hide a coupling
+  completely (`empty_level_hides_coupling`).
+
+The equation itself, existence and uniqueness of the evolution, an explicit hidden difference that
+returns, and the case where the visible present suffices are stated first.
 
 This file imports Mathlib only. Its definitions are those of `HiddenState/Density.lean` and
-`HiddenState/Join.lean`. Matrices
-carry the entrywise sup norm; in finite dimension the choice of norm does not affect derivatives.
-Nothing here concerns infinite environments, decay of the kernel or a Markov limit.
+`HiddenState/Join.lean`. Matrices carry the entrywise sup norm; in finite dimension the choice of norm
+does not affect derivatives. Nothing here concerns infinite environments, decay of the kernel or a
+Markov limit.
 -/
 
 @[expose] public section
@@ -105,12 +112,6 @@ theorem exists_unique_evolution (H : Matrix (m × n) (m × n) ℂ) (ρ₀ : Matr
       ρ 0 = ρ₀ ∧ ∀ t, HasDerivAt ρ (liouvillian H (ρ t)) t := by
   sorry
 
-/-- The hidden part splits into the correlation relative to `ρE` and the mismatch `ρE − τ`. -/
-theorem irrelevant_part_decomposition (ρ : Matrix (m × n) (m × n) ℂ) (ρE τ : Matrix n n ℂ) :
-    irrelevantProj τ ρ =
-      (ρ - traceEnv ρ ⊗ₖ ρE) + traceEnv ρ ⊗ₖ (ρE - τ) := by
-  sorry
-
 open scoped ComplexOrder in
 /-- **A hidden difference returns.** For the two-qubit exchange coupling with `g ≠ 0` there are two
 evolutions from genuine density matrices whose visible marginals agree at time `0`, and at time
@@ -176,10 +177,10 @@ def memoryTable [DecidableEq m] (H : Matrix (m × n) (m × n) ℂ) (τ : Matrix 
   Matrix.of fun p q ↦
     memoryReading H τ (p.1 + q.1) (Matrix.single q.2.1 q.2.2 1) p.2.1 p.2.2
 
-/-- The initial matrices whose hidden source has no reading at all. -/
-def silentStarts (H : Matrix (m × n) (m × n) ℂ) (τ : Matrix n n ℂ) :
-    Submodule ℂ (Matrix (m × n) (m × n) ℂ) :=
-  ⨅ k : ℕ, LinearMap.ker (sourceReading H τ k)
+/-- The joint matrices that never show: every reading `R Lᵏ` of them vanishes. No reference matrix
+enters. -/
+def neverSeen (H : Matrix (m × n) (m × n) ℂ) : Submodule ℂ (Matrix (m × n) (m × n) ℂ) :=
+  ⨅ k : ℕ, LinearMap.ker (traceEnv (m := m) (n := n) ∘ₗ liouvillian H ^ k)
 
 /-- The kernel is the exponential series of its readings, so the readings are its time derivatives
 at lag `0`. -/
@@ -189,10 +190,10 @@ theorem visibleKernel_hasSum (H : Matrix (m × n) (m × n) ℂ) (τ : Matrix n n
       (visibleKernel H τ t σ) := by
   sorry
 
-/-- The source is silent at all later times exactly when every reading vanishes. -/
-theorem mem_silentStarts_iff (H : Matrix (m × n) (m × n) ℂ) (τ : Matrix n n ℂ)
-    (ρ₀ : Matrix (m × n) (m × n) ℂ) :
-    ρ₀ ∈ silentStarts H τ ↔ ∀ t : ℝ, 0 ≤ t → hiddenSource H τ t ρ₀ = 0 := by
+/-- A joint matrix never shows exactly when its evolution has zero partial trace at all times. -/
+theorem mem_neverSeen_iff (H ρ₀ : Matrix (m × n) (m × n) ℂ) :
+    ρ₀ ∈ neverSeen H ↔ ∀ ρ : ℝ → Matrix (m × n) (m × n) ℂ,
+      (∀ t, HasDerivAt ρ (liouvillian H (ρ t)) t) → ρ 0 = ρ₀ → ∀ t, traceEnv (ρ t) = 0 := by
   sorry
 
 /-- The coupling `Z ⊗ Z` of two qubits. -/
@@ -233,14 +234,21 @@ theorem kernel_silent_iff_uncoupled (H : Matrix (m × n) (m × n) ℂ) (hH : H.I
     ((∀ σ, visibleKernel H τ 0 σ = 0) ↔ ∀ t σ, visibleKernel H τ t σ = 0) := by
   sorry
 
-/-- **The mixed kernel counts what the source can show.** Let `H` be Hermitian and take the evenly
-mixed reference. The rank of the table of kernel readings equals the dimension of the space of
-initial matrices modulo those whose hidden source is silent. The table has `N` block rows and columns,
-with `N` the number of entries of a joint matrix. So the memory seen from uncorrelated starts with an
-evenly mixed environment already counts every hidden direction that any start can show. -/
-theorem rank_memoryTable_mixed [Nonempty n] (H : Matrix (m × n) (m × n) ℂ) (hH : H.IsHermitian) :
-    (memoryTable H (mixed n) (Fintype.card ((m × n) × (m × n)))).rank =
-      Module.finrank ℂ (Matrix (m × n) (m × n) ℂ ⧸ silentStarts H (mixed n)) := by
+/-- **No reference shows more than is there.** For every `H`, every reference `τ` of trace one and
+every table size, the rank of the table of kernel readings, plus the number of visible matrix
+entries, is at most the number of directions of the joint matrix that ever show. -/
+theorem rank_memoryTable_le (H : Matrix (m × n) (m × n) ℂ) (τ : Matrix n n ℂ) (hτ : τ.trace = 1)
+    (N : ℕ) : (memoryTable H τ N).rank + Fintype.card m ^ 2 ≤
+      Module.finrank ℂ (Matrix (m × n) (m × n) ℂ ⧸ neverSeen H) := by
+  sorry
+
+/-- **The evenly mixed reference shows all of it.** For Hermitian `H` the bound of
+`rank_memoryTable_le` is reached by the evenly mixed reference: the kernel seen from uncorrelated
+starts counts every direction of the joint matrix that ever shows, correlations included. -/
+theorem rank_memoryTable_mixed_eq [Nonempty n] (H : Matrix (m × n) (m × n) ℂ)
+    (hH : H.IsHermitian) :
+    (memoryTable H (mixed n) (Fintype.card ((m × n) × (m × n)))).rank + Fintype.card m ^ 2 =
+      Module.finrank ℂ (Matrix (m × n) (m × n) ℂ ⧸ neverSeen H) := by
   sorry
 
 end Reference

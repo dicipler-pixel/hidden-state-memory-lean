@@ -599,6 +599,183 @@ theorem rank_memoryTable_mixed [Nonempty n] (H : Matrix (m × n) (m × n) ℂ) (
   · intro h0; rw [h0]; simp
   · intro h0
     exact (Matrix.stdBasis ℂ m m).repr.map_eq_zero_iff.mp (FunLike.coe_zero_iff.mp h0)
+
+theorem pow_succ_apply' {V : Type*} [AddCommGroup V] [Module ℂ V] (f : Module.End ℂ V) (k : ℕ)
+    (x : V) : (f ^ (k + 1)) x = f ((f ^ k) x) := by rw [pow_succ']; rfl
+
+omit [DecidableEq m] [DecidableEq n] in
+/-- A joint matrix never shows exactly when its evolution has zero partial trace at all times. -/
+theorem mem_neverSeen_iff (H ρ₀ : Matrix (m × n) (m × n) ℂ) :
+    ρ₀ ∈ neverSeen H ↔ ∀ ρ : ℝ → Matrix (m × n) (m × n) ℂ,
+      (∀ t, HasDerivAt ρ (liouvillian H (ρ t)) t) → ρ 0 = ρ₀ → ∀ t, traceEnv (ρ t) = 0 := by
+  have : CompleteSpace (Matrix (m × n) (m × n) ℂ) := FiniteDimensional.completeSpace ℂ _
+  let L := realCLM (liouvillian H)
+  let b := realCLM (traceEnv (m := m) (n := n))
+  have hread (k : ℕ) : b ((L ^ k) ρ₀) = traceEnv ((liouvillian H ^ k) ρ₀) :=
+    congrArg traceEnv (realCLM_pow (liouvillian H) k ρ₀)
+  simp only [neverSeen, Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.comp_apply]
+  constructor
+  · intro h ρ hρ h0 t
+    have e : ρ t = exp (t • L) ρ₀ := by rw [← h0]; exact linear_solution L ρ hρ t
+    have hs := readout_hasSum b L ρ₀ t
+    simp only [hread, h, smul_zero] at hs
+    rw [e]; exact hs.unique hasSum_zero
+  · intro h k
+    obtain ⟨ρ, ⟨h0, hρ⟩, -⟩ := exists_unique_evolution H ρ₀
+    have h1 : ∀ t : ℝ, 0 ≤ t → b (exp (t • L) ρ₀) = 0 := fun t _ ↦ by
+      have e : ρ t = exp (t • L) ρ₀ := by rw [← h0]; exact linear_solution L ρ hρ t
+      rw [← e]; exact h ρ hρ h0 t
+    rw [← hread]; exact (kernel_silent_iff b L ρ₀).mp h1 k
+
+omit [DecidableEq m] [DecidableEq n] in
+/-- A matrix never shows exactly when its own marginal is zero and its source is silent. -/
+theorem mem_neverSeen_iff_silent (H : Matrix (m × n) (m × n) ℂ) (τ : Matrix n n ℂ)
+    (x : Matrix (m × n) (m × n) ℂ) :
+    x ∈ neverSeen H ↔ traceEnv x = 0 ∧ x ∈ silentStarts H τ := by
+  set Q := irrelevantProj (m := m) τ with hQ
+  have hq (y : Matrix (m × n) (m × n) ℂ) (hy : traceEnv y = 0) : Q y = y := by
+    simp [hQ, irrelevantProj, hy]
+  have hpow (k : ℕ) (h : ∀ j ≤ k, traceEnv ((liouvillian H ^ j) x) = 0) :
+      ((Q * liouvillian H * Q) ^ k) x = (liouvillian H ^ k) x := by
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+      have h0 := h k (Nat.le_succ k)
+      have h1 := h (k + 1) le_rfl
+      rw [pow_succ_apply'] at h1
+      rw [pow_succ_apply', pow_succ_apply', ih fun j hj ↦ h j (hj.trans (Nat.le_succ k))]
+      change Q (liouvillian H (Q _)) = _
+      rw [hq _ h0, hq _ h1]
+  have hsrc (k : ℕ) : sourceReading H τ k x =
+      traceEnv (liouvillian H (Q (((Q * liouvillian H * Q) ^ k) (Q x)))) := rfl
+  simp only [neverSeen, silentStarts, Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.comp_apply]
+  constructor
+  · intro h
+    have h0 : traceEnv x = 0 := h 0
+    refine ⟨h0, fun k ↦ ?_⟩
+    rw [hsrc, hq x h0, hpow k fun j _ ↦ h j, hq _ (h k)]
+    have := h (k + 1)
+    rwa [pow_succ_apply'] at this
+  · rintro ⟨h0, h⟩ k
+    induction k using Nat.strong_induction_on with
+    | _ k ih =>
+      cases k with
+      | zero => exact h0
+      | succ k =>
+        have hk := h k
+        rw [hsrc, hq x h0, hpow k fun j hj ↦ ih j (Nat.lt_succ_of_le hj),
+          hq _ (ih k (Nat.lt_succ_self k))] at hk
+        rwa [pow_succ_apply']
+
+omit [DecidableEq m] [DecidableEq n] in
+/-- What shows is the marginal together with what the source shows. The number of directions the
+source can show is therefore the same for every reference of trace one. -/
+theorem finrank_seen (H : Matrix (m × n) (m × n) ℂ) (τ : Matrix n n ℂ) (hτ : τ.trace = 1) :
+    Module.finrank ℂ (Matrix (m × n) (m × n) ℂ ⧸ neverSeen H) = Fintype.card m ^ 2 +
+      Module.finrank ℂ (Matrix (m × n) (m × n) ℂ ⧸ silentStarts H τ) := by
+  let f : Matrix (m × n) (m × n) ℂ →ₗ[ℂ]
+      Matrix m m ℂ × (Matrix (m × n) (m × n) ℂ ⧸ silentStarts H τ) :=
+    (traceEnv (m := m) (n := n)).prod (silentStarts H τ).mkQ
+  have hk : LinearMap.ker f = neverSeen H := by
+    ext x
+    rw [mem_neverSeen_iff_silent H τ, LinearMap.mem_ker]
+    simp [f, Prod.ext_iff]
+  have hJ (σ : Matrix m m ℂ) : attachRef τ σ ∈ silentStarts H τ := by
+    simp only [silentStarts, Submodule.mem_iInf, LinearMap.mem_ker]
+    intro k
+    have h0 : irrelevantProj τ (attachRef τ σ) = 0 := by
+      simp [irrelevantProj, traceEnv_attachRef τ hτ]
+    simp only [sourceReading, LinearMap.comp_apply, mul_apply_eq_comp, h0, map_zero]
+  have hs : Function.Surjective f := by
+    rintro ⟨σ, y⟩
+    obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ y
+    refine ⟨x - attachRef τ (traceEnv x) + attachRef τ σ, Prod.ext ?_ ?_⟩
+    · simp [f, traceEnv_attachRef τ hτ]
+    · have h1 (σ) : (silentStarts H τ).mkQ (attachRef τ σ) = 0 :=
+        (Submodule.Quotient.mk_eq_zero _).mpr (hJ σ)
+      change (silentStarts H τ).mkQ _ = _
+      rw [map_add, map_sub, h1, h1]; simp
+  rw [← hk, (f.quotKerEquivOfSurjective hs).finrank_eq, Module.finrank_prod, Module.finrank_matrix]
+  simp [pow_two]
+
+/-- The readings of the source up to `N`, written on matrix units. -/
+noncomputable def sourceTable (H : Matrix (m × n) (m × n) ℂ) (τ : Matrix n n ℂ) (N : ℕ) :
+    Matrix (Fin N × (m × m)) ((m × n) × (m × n)) ℂ :=
+  Matrix.of fun p y ↦ onUnits (sourceReading H τ p.1) p.2 y
+
+/-- The table of kernel readings factors through the readings of the source. -/
+theorem exists_memoryTable_eq_mul (H : Matrix (m × n) (m × n) ℂ) (τ : Matrix n n ℂ)
+    (hτ : τ.trace = 1) (N : ℕ) : ∃ B, memoryTable H τ N = sourceTable H τ N * B := by
+  set Q := irrelevantProj (m := m) τ with hQ
+  refine ⟨Matrix.of fun y q ↦ onUnits ((((Q * liouvillian H * Q) ^ (q.1 : ℕ)) ∘ₗ Q ∘ₗ
+    liouvillian H ∘ₗ attachRef τ)) y q.2, ?_⟩
+  have hqp (k : ℕ) (x) : Q (((Q * liouvillian H * Q) ^ k) (Q x)) =
+      ((Q * liouvillian H * Q) ^ k) (Q x) := by
+    cases k with
+    | zero => exact irrelevantProj_idem τ hτ x
+    | succ k => rw [pow_succ_apply']; exact irrelevantProj_idem τ hτ _
+  ext p q
+  have h : memoryReading H τ (p.1 + q.1) = sourceReading H τ p.1 ∘ₗ
+      (((Q * liouvillian H * Q) ^ (q.1 : ℕ)) ∘ₗ Q ∘ₗ liouvillian H ∘ₗ attachRef τ) := by
+    refine LinearMap.ext fun σ ↦ ?_
+    change traceEnv (liouvillian H (Q (((Q * liouvillian H * Q) ^ ((p.1 : ℕ) + q.1))
+      (Q (liouvillian H (attachRef τ σ)))))) = traceEnv (liouvillian H (Q
+      (((Q * liouvillian H * Q) ^ (p.1 : ℕ)) (Q (((Q * liouvillian H * Q) ^ (q.1 : ℕ))
+      (Q (liouvillian H (attachRef τ σ))))))))
+    rw [hqp (q.1 : ℕ), pow_add]; rfl
+  rw [memoryTable, Matrix.of_apply, ← onUnits_apply, h, onUnits_comp]
+  rfl
+
+/-- Silent starts are read as zero by the source table. -/
+theorem sourceTable_mulVec_silent (H : Matrix (m × n) (m × n) ℂ) (τ : Matrix n n ℂ) (N : ℕ)
+    {x : Matrix (m × n) (m × n) ℂ} (hx : x ∈ silentStarts H τ) :
+    sourceTable H τ N *ᵥ ⇑((Matrix.stdBasis ℂ (m × n) (m × n)).repr x) = 0 := by
+  funext p
+  have hx' := (Submodule.mem_iInf _).mp hx p.1
+  have h := LinearMap.toMatrix_mulVec_repr (Matrix.stdBasis ℂ (m × n) (m × n))
+    (Matrix.stdBasis ℂ m m) (sourceReading H τ p.1) x
+  rw [LinearMap.mem_ker.mp hx'] at h
+  have h' := congrFun h p.2
+  rw [map_zero] at h'
+  exact h'
+
+/-- A matrix that kills a subspace has rank at most the dimension of the quotient by it. -/
+theorem rank_le_finrank_quotient {V : Type*} [AddCommGroup V] [Module ℂ V] {ι κ : Type*}
+    [Fintype ι] [Fintype κ] [DecidableEq κ] (e : Module.Basis κ ℂ V) (A : Matrix ι κ ℂ)
+    (S : Submodule ℂ V) (h : ∀ x ∈ S, A *ᵥ ⇑(e.repr x) = 0) :
+    A.rank ≤ Module.finrank ℂ (V ⧸ S) := by
+  have : Module.Finite ℂ V := Module.Finite.of_basis e
+  let f : V →ₗ[ℂ] ι → ℂ := A.mulVecLin ∘ₗ (e.equivFun : V →ₗ[ℂ] κ → ℂ)
+  have hf : S ≤ LinearMap.ker f := fun x hx ↦ h x hx
+  have hr : LinearMap.range (S.liftQ f hf) = LinearMap.range A.mulVecLin := by
+    rw [Submodule.range_liftQ, LinearMap.range_comp, LinearEquiv.range, Submodule.map_top]
+  rw [Matrix.rank_eq_finrank_range_toLin A (Pi.basisFun ℂ ι) (Pi.basisFun ℂ κ),
+    Matrix.toLin_eq_toLin', Matrix.toLin'_apply', ← hr]
+  exact LinearMap.finrank_range_le _
+
+/-- **No reference shows more than is there.** For every `H`, every reference `τ` of trace one and
+every table size, the rank of the table of kernel readings, plus the number of visible matrix
+entries, is at most the number of directions of the joint matrix that ever show. -/
+theorem rank_memoryTable_le (H : Matrix (m × n) (m × n) ℂ) (τ : Matrix n n ℂ) (hτ : τ.trace = 1)
+    (N : ℕ) : (memoryTable H τ N).rank + Fintype.card m ^ 2 ≤
+      Module.finrank ℂ (Matrix (m × n) (m × n) ℂ ⧸ neverSeen H) := by
+  rw [finrank_seen H τ hτ, add_comm]
+  obtain ⟨B, hB⟩ := exists_memoryTable_eq_mul H τ hτ N
+  rw [hB]
+  exact Nat.add_le_add_left ((Matrix.rank_mul_le_left _ B).trans (rank_le_finrank_quotient
+    (Matrix.stdBasis ℂ (m × n) (m × n)) _ _ fun x hx ↦ sourceTable_mulVec_silent H τ N hx)) _
+
+/-- **The evenly mixed reference shows all of it.** For Hermitian `H` the bound of
+`rank_memoryTable_le` is reached by the evenly mixed reference: the kernel seen from uncorrelated
+starts counts every direction of the joint matrix that ever shows, correlations included. -/
+theorem rank_memoryTable_mixed_eq [Nonempty n] (H : Matrix (m × n) (m × n) ℂ)
+    (hH : H.IsHermitian) :
+    (memoryTable H (mixed n) (Fintype.card ((m × n) × (m × n)))).rank + Fintype.card m ^ 2 =
+      Module.finrank ℂ (Matrix (m × n) (m × n) ℂ ⧸ neverSeen H) := by
+  have hn : (Fintype.card n : ℂ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+  have hτ : (mixed n).trace = 1 := by
+    rw [mixed, trace_smul, trace_one, smul_eq_mul, inv_mul_cancel₀ hn]
+  rw [rank_memoryTable_mixed H hH, finrank_seen H (mixed n) hτ, add_comm]
 end Count
 
 end HiddenState

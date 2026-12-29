@@ -13,3 +13,5 @@
 - `HiddenState/Rank.lean` was prompted by the author's private hidden-memory blueprint of 29 December
   2026, whose signed Gram identity it proves. The triangle in it is Atlas card B197.
 - `HiddenState/Join.lean` was written on 29 December 2026 to join the memory equation to the rank rule.
+- Kejun Liu's Lean formalization of the Nakajima-Zwanzig equation (arXiv:2604.17058) was found on
+  29 December 2026, after the equation had been proved here. None of its code is used.

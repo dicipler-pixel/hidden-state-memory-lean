@@ -23,7 +23,7 @@ jobs:
       - name: Only the three standard axioms
         run: |
           set -euo pipefail
-          printf 'import Solution\n#print axioms HiddenState.density_memory_equation\n#print axioms HiddenState.exists_unique_evolution\n#print axioms HiddenState.irrelevant_part_decomposition\n#print axioms HiddenState.hidden_distinction_returns\n#print axioms HiddenState.marginal_self_contained_iff\n#print axioms HiddenState.visibleKernel_hasSum\n#print axioms HiddenState.mem_silentStarts_iff\n#print axioms HiddenState.kernel_silent_iff_uncoupled\n#print axioms HiddenState.empty_level_hides_coupling\n#print axioms HiddenState.rank_memoryTable_mixed\n' > audit.lean
+          printf 'import Solution\n#print axioms HiddenState.density_memory_equation\n#print axioms HiddenState.exists_unique_evolution\n#print axioms HiddenState.rank_memoryTable_le\n#print axioms HiddenState.hidden_distinction_returns\n#print axioms HiddenState.marginal_self_contained_iff\n#print axioms HiddenState.visibleKernel_hasSum\n#print axioms HiddenState.mem_neverSeen_iff\n#print axioms HiddenState.kernel_silent_iff_uncoupled\n#print axioms HiddenState.empty_level_hides_coupling\n#print axioms HiddenState.rank_memoryTable_mixed_eq\n' > audit.lean
           lake env lean audit.lean | tee audit.txt
           test "$(grep -c 'depends on axioms' audit.txt)" -eq 10
           ! grep -E 'sorryAx|ofReduceBool|trustCompiler' audit.txt
@@ -34,3 +34,4 @@ jobs:
           python3 scripts/rank_check.py
           python3 scripts/join_check.py
           python3 scripts/undercount_check.py
+          python3 scripts/bound_check.py

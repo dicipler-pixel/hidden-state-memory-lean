@@ -1,69 +1,93 @@
-# The exact memory equation of a visible marginal, and what its kernel shows, in Lean
+# How much of a hidden environment the memory of a quantum marginal shows, in Lean
 
-Split a finite quantum system into a part you watch and a part you do not. The whole evolves by
-`ρ′ = −i[H, ρ]`, but you only see the partial trace over the hidden part. What equation does the
-visible part obey by itself?
-
-It obeys an exact one, with three terms:
-
-1. an instantaneous term, from the visible state now;
-2. a source term, carried by the hidden part of the initial state;
-3. a memory term, an integral over the visible past.
+Split a finite quantum system into a part you watch and an environment you do not. The whole evolves
+by `ρ′ = −i[H, ρ]`; you see only the partial trace. The visible part then obeys an exact equation:
 
 ```text
 (Rρ)′(t) = R L J (Rρ)(t) + R L Q exp(t QLQ) Q ρ(0) + ∫₀ᵗ R L Q exp((t−s) QLQ) Q L J (Rρ)(s) ds
 ```
 
-Here `R` is the partial trace, `J σ = σ ⊗ τ` attaches a fixed reference matrix of trace one, `L` is
-the generator and `Q = 1 − J R` keeps what `J R` drops. This is the Nakajima–Zwanzig equation
-(1958, 1960) in finite dimension. The result is classical; this repository adds a machine-checked
-proof with the source term kept and no assumption on the initial state.
+`R` is the partial trace, `L` the generator, `J σ = σ ⊗ τ` attaches a reference matrix `τ` of trace
+one, and `Q = 1 − J R`. This is the Nakajima–Zwanzig equation (1958, 1960) in finite dimension. The
+middle term is the source, carried by the hidden part of the initial state. The last term is memory.
 
-## What is proved
+The reference `τ` is a free choice, and the memory kernel depends on it. This repository answers: **how
+much of the hidden part can the kernel show, and which reference shows the most?**
 
-The ten statements in `Challenge.lean`, which needs Mathlib only. First, the equation:
+## The answer
 
-| Theorem | Says |
-| :--- | :--- |
-| `density_memory_equation` | the equation above, for every finite system, matrix `H` and time `t` |
-| `exists_unique_evolution` | every initial matrix has exactly one evolution, so the equation is about something |
-| `irrelevant_part_decomposition` | the hidden part is an initial correlation plus a mismatch of environment states |
-| `hidden_distinction_returns` | two density matrices with the same visible part at time 0 whose visible parts are opposite basis states at time `π/(4g)` |
-| `marginal_self_contained_iff` | the visible present decides the visible future, for all density matrices, exactly when `H = A ⊗ 1 + 1 ⊗ B`: no coupling |
-
-The fourth shows why the source term cannot be dropped. The fifth says when no memory is needed at
-all: with any coupling, however small, some hidden difference shows in the visible part. That fact is known in
-physics: Hayashi, Kimura and Ota treated a time-independent Hamiltonian in 2003, and Sargolzahi
-(arXiv:2608.18977) any fixed unitary evolution. Here it is stated for equal visible marginals and
-machine-checked.
-
-Then the join between the two hidden terms. The memory term has a kernel, which acts on the visible
-past and depends on the chosen reference `τ`. The source term carries the hidden start. How much does
-the first say about the second?
+Some joint matrices never show in the marginal at any time (`neverSeen H`). What is left over,
+`dim (all joint matrices ⧸ neverSeen H)`, counts the directions that do show. It depends on `H` and the
+split alone. Of these, `|m|²` are the marginal itself; the rest are hidden.
 
 | Theorem | Says |
 | :--- | :--- |
-| `kernel_silent_iff_uncoupled` | if `H` is Hermitian and `τ` has no empty level, the kernel is silent exactly when nothing is coupled, and lag zero already decides it |
-| `empty_level_hides_coupling` | if `τ` has an empty level, the kernel can be silent at every lag for a coupled system whose hidden start still shows |
-| `rank_memoryTable_mixed` | if `H` is Hermitian and `τ` is evenly mixed, the rank of the table of kernel readings is the number of hidden directions the source can ever show |
-| `visibleKernel_hasSum` | the readings used in that table are the time derivatives of the kernel at lag zero |
-| `mem_silentStarts_iff` | a start counted as silent has a source that vanishes at all later times |
+| `rank_memoryTable_le` | for every `H`, every reference of trace one and every table size, the rank of the table of kernel readings plus `\|m\|²` is at most that number |
+| `rank_memoryTable_mixed_eq` | for Hermitian `H`, the evenly mixed reference `1/n` reaches it |
+| `kernel_silent_iff_uncoupled` | for Hermitian `H` and a positive definite reference, the kernel vanishes exactly when `H = A ⊗ 1 + 1 ⊗ B`, and its value at lag zero already decides it |
+| `empty_level_hides_coupling` | a reference with an empty level can hide a coupling completely: for `Z ⊗ Z` and a pure reference the kernel is zero at every lag, while a density matrix still has a source that is not zero |
 
-So one choice of reference, the evenly mixed one, lets the memory seen from starts `σ ⊗ 1/n`
-count everything that any start, correlated or not, can show. Having no empty level is enough to detect a
-coupling but not enough to count: `scripts/undercount_check.py` gives, in exact arithmetic, a
-positive definite reference whose table has rank 4 while the source has 6 directions. Hermitian
-`H` is needed too: for `H = E₀₁ ⊗ E₀₁` on two qubits every reading of the mixed kernel is zero, while
-the source has 2 directions (checked by computation, not in Lean).
+The kernel is what uncorrelated starts `σ ⊗ τ` feel. So with an evenly mixed environment, uncorrelated
+starts already count every hidden direction that any start, correlated or not, can show.
 
-The proofs are short and the ideas are known. The first row rests on a lemma in `Join.lean`,
-`first_reading_variance`: for Hermitian `H` and `τ` with `Tr τ = 1`, the kernel at lag zero, started in
-`u u†` and read along `v ⊥ u`, is `2 (Tr BτB† − |Tr Bτ|²)`, where `B` is the block of `H` that carries
-`u` to `v`. With no empty level this variance vanishes only if `B` is a multiple of the identity. The
-third row applies the Ho–Kalman rank count to this equation: with the evenly mixed reference and
-Hermitian `H`, writing and reading are adjoint to each other, so what can be written and what can be
-read match. What is offered here is the exact statement for a partial trace and its machine-checked
-proof, not a new rank principle.
+Two statements tie the definitions to their meaning: `mem_neverSeen_iff` (a matrix is in `neverSeen H`
+exactly when its evolution has zero partial trace at all times) and `visibleKernel_hasSum` (the
+readings are the time derivatives of the kernel at lag zero).
+
+**The hypotheses matter.** Being positive definite is enough to detect a coupling but not to count:
+`scripts/undercount_check.py` gives, in exact arithmetic, a positive definite reference that shows 4 of
+6 hidden directions. Hermitian `H` is needed for equality: for `H = E₀₁ ⊗ E₀₁` on two qubits the mixed
+kernel shows none of 2. Both examples are computed, not proved in Lean.
+
+## The equation behind it
+
+| Theorem | Says |
+| :--- | :--- |
+| `density_memory_equation` | the equation above, for every finite system, matrix `H` and time `t`, with no assumption on the initial state |
+| `exists_unique_evolution` | every initial matrix has exactly one evolution |
+| `hidden_distinction_returns` | two density matrices with the same visible part at time 0 whose visible parts are opposite basis states at time `π/(4g)`, so the source cannot be dropped |
+| `marginal_self_contained_iff` | the visible present decides the visible future, for all density matrices, exactly when `H = A ⊗ 1 + 1 ⊗ B` |
+
+## How the proofs go
+
+*Upper bound.* The table of kernel readings factors through the readings of the source, so its rank is
+at most the dimension the source can show. A joint matrix never shows exactly when its marginal is zero
+and its source is silent, so that dimension plus `|m|²` is the intrinsic number (`finrank_seen`). It is
+the same for every reference, although the source itself is not.
+
+*Equality.* For the evenly mixed reference, attaching the environment is a multiple of the adjoint of
+the partial trace in the Hilbert–Schmidt product, and `L` is skew-adjoint for Hermitian `H`. So what can
+be written and what can be read are adjoint to each other (`reciprocal_mixed`), and the table, up to
+signs, is a Gram matrix. Its rank is the dimension the source can show.
+
+*No coupling.* Started in `u u†` and read along `v ⊥ u`, the kernel at lag zero is
+`2 (Tr BτB† − |Tr Bτ|²)`, where `B` is the block of `H` that carries `u` to `v`
+(`first_reading_variance`). For a positive definite reference this vanishes only if `B` is a multiple of
+the identity.
+
+## What is known and what is not claimed
+
+The equation is classical. Counting hidden dimension by the rank of a table of readings goes back to Ho
+and Kalman (1966). Zhang and Sarovar (arXiv:1401.5780) use system realization to identify Hamiltonians
+from time traces, and Guo (arXiv:2205.06521) reconstructs a minimal environment from multi-time
+measurements. For finite Markov chains, Churilov (arXiv:2610.13951) relates the rank of memory
+derivatives to auxiliary coordinates. The fact behind `marginal_self_contained_iff` is known in
+physics: Hayashi, Kimura and Ota (2003), and Sargolzahi (arXiv:2608.18977).
+
+The proofs are short once these ideas are put together. We searched for the two rank statements for the
+Nakajima–Zwanzig kernel and did not find them stated; whether they are new is not known.
+
+**Earlier Lean work.** Liu's formalization for arXiv:2604.17058
+([causality-open-quantum-systems-lean](https://github.com/KejunLiuGitHub/causality-open-quantum-systems-lean))
+proves the Nakajima–Zwanzig equation, source included, for a bounded projection on a complex Banach
+space (`hasDerivAt_projectedState_nz_exp`), with a finite partial trace as an example, and goes on to
+causality and Kramers–Kronig relations. The equation here was proved independently, before we knew of
+that work, and uses none of its code. The counting, no-coupling and never-seen statements are not in it.
+
+Finite dimension only for the density matrices. Nothing here says the memory decays, that a Markov
+approximation holds, or anything about a physical clock or thermodynamics.
+
+## Also in the library
 
 The library also proves the same elimination step by step (`visible_memory_equation`,
 `density_discrete_memory_equation`), for bounded operators on real Banach spaces
@@ -85,13 +109,8 @@ acts only from outside (`moment_observe`), and running a component backwards tra
 observer, and making one hidden layer visible (`Reciprocal.join`, `.reverse`, `.observe`,
 `.reveal`), so the rank rule applies to whatever is assembled this way (`Reciprocal.rank_eq`). With the evenly
 mixed reference the memory of a Hermitian `H` is such a component (`reciprocal_mixed`). One-way, dark
-and damped examples show where the count fails without reciprocity. That the rank of a table of readings is a minimal size is classical (Ho and
-Kalman, 1966); for memory kernels of Markov chains see arXiv:2610.13951.
-
-## What is not claimed
-
-Finite dimension only for the density matrices. Nothing here says the memory decays, that a Markov
-approximation holds, or anything about a physical clock or thermodynamics.
+and damped examples show where the count fails without reciprocity. The version for the source at a
+fixed reference is `rank_memoryTable_mixed`.
 
 ## Check it
 
@@ -102,4 +121,5 @@ python3 scripts/numeric_check.py   # needs numpy and scipy; does not use Lean
 python3 scripts/rank_check.py      # exact arithmetic, no packages needed
 python3 scripts/join_check.py      # needs numpy
 python3 scripts/undercount_check.py  # exact arithmetic, needs sympy
+python3 scripts/bound_check.py     # exact arithmetic modulo a prime, needs numpy
 ```

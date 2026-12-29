@@ -101,6 +101,11 @@ def silentStarts (H : Matrix (m × n) (m × n) ℂ) (τ : Matrix n n ℂ) :
     Submodule ℂ (Matrix (m × n) (m × n) ℂ) :=
   ⨅ k : ℕ, LinearMap.ker (sourceReading H τ k)
 
+/-- The joint matrices that never show: every reading `R Lᵏ` of them vanishes. No reference matrix
+enters. -/
+def neverSeen (H : Matrix (m × n) (m × n) ℂ) : Submodule ℂ (Matrix (m × n) (m × n) ℂ) :=
+  ⨅ k : ℕ, LinearMap.ker (traceEnv (m := m) (n := n) ∘ₗ liouvillian H ^ k)
+
 @[simp] theorem realCLM_apply {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℂ F]
     (f : E →ₗ[ℂ] F) (x : E) : realCLM f x = f x := rfl
