@@ -37,7 +37,7 @@ namespace HiddenState
 open Matrix NormedSpace
 
 section Moments
-variable {v h h₁ h₂ : Type*} [Fintype v] [Fintype h] [DecidableEq h]
+variable {v h h₁ h₂ : Type*} [Fintype h] [DecidableEq h]
   [Fintype h₁] [DecidableEq h₁] [Fintype h₂] [DecidableEq h₂]
 
 /-- The `j`-th reading of a memory component: write, keep `j` times, read. -/
@@ -85,13 +85,13 @@ theorem signedTable_eq_gram {d : Matrix h h ℂ} (hd : dᴴ = -d) (c : Matrix h 
 open scoped ComplexOrder in
 /-- The signed table of a reciprocal memory has no negative direction. A negative value is
 therefore a witness that a component is not reciprocal. -/
-theorem signedTable_posSemidef {d : Matrix h h ℂ} (hd : dᴴ = -d) (c : Matrix h v ℂ) (r : ℕ) :
+theorem signedTable_posSemidef [Finite v] {d : Matrix h h ℂ} (hd : dᴴ = -d) (c : Matrix h v ℂ) (r : ℕ) :
     (signedTable (-cᴴ) d c r).PosSemidef := by
   rw [signedTable_eq_gram hd]; exact posSemidef_conjTranspose_mul_self _
 
 /-- For a reciprocal component, a hidden state is never read exactly when it is orthogonal to the
 first `dim` written states. -/
-theorem dark_eq_ker {d : Matrix h h ℂ} (hd : dᴴ = -d) (c : Matrix h v ℂ) :
+theorem dark_eq_ker [Fintype v] {d : Matrix h h ℂ} (hd : dᴴ = -d) (c : Matrix h v ℂ) :
     dark (-cᴴ) d = LinearMap.ker ((written d c (Fintype.card h))ᴴ).mulVecLin := by
   have key (y : h → ℂ) (i : ℕ) (a : v) :
       (star fun z ↦ (d ^ i * c) z a) ⬝ᵥ y = (-1 : ℂ) ^ (i + 1) * ((-cᴴ * d ^ i) *ᵥ y) a := by
@@ -124,7 +124,7 @@ open scoped ComplexOrder in
 reciprocal component with `n` hidden coordinates, the signed table built from the readings
 `b dʲ c`, `j ≤ 2n − 2`, has rank equal to the number of hidden directions modulo those that are
 never read. -/
-theorem rank_signedTable [DecidableEq v] {d : Matrix h h ℂ} (hd : dᴴ = -d) (c : Matrix h v ℂ) :
+theorem rank_signedTable [Fintype v] [DecidableEq v] {d : Matrix h h ℂ} (hd : dᴴ = -d) (c : Matrix h v ℂ) :
     (signedTable (-cᴴ) d c (Fintype.card h)).rank =
       Module.finrank ℂ ((h → ℂ) ⧸ dark (-cᴴ) d) := by
   rw [signedTable_eq_gram hd, rank_conjTranspose_mul_self, ← rank_conjTranspose, dark_eq_ker hd,
@@ -156,7 +156,86 @@ theorem moment_rename (b : Matrix v h ℂ) (d s t : Matrix h h ℂ) (c : Matrix 
         ← pow_succ]
   rw [moment, moment, Matrix.mul_assoc (b * t), ← Matrix.mul_assoc ((s * d * t) ^ j), hp,
     ← Matrix.mul_assoc, ← Matrix.mul_assoc, Matrix.mul_assoc b, hts, Matrix.mul_one]
+
+/-- Running a component backwards: write where it was read, read where it was written. Each reading
+is transposed, so with one visible coordinate the kernel is unchanged. -/
+theorem moment_reverse (b : Matrix v h ℂ) (d : Matrix h h ℂ) (c : Matrix h v ℂ) (j : ℕ) :
+    moment cᵀ dᵀ bᵀ j = (moment b d c j)ᵀ := by
+  simp only [moment, transpose_mul, transpose_pow, Matrix.mul_assoc]
+
+/-- Changing the observer: an outside map in front of the write wire and one behind the read wire
+act on every reading from outside. The keep part is untouched. -/
+theorem moment_observe {v' : Type*} [Fintype v] (r : Matrix v' v ℂ) (w : Matrix v v' ℂ)
+    (b : Matrix v h ℂ) (d : Matrix h h ℂ) (c : Matrix h v ℂ) (j : ℕ) :
+    moment (r * b) d (c * w) j = r * moment b d c j * w := by
+  simp only [moment, Matrix.mul_assoc]
 end Moments
+
+section Reciprocal
+variable {v v' h h₁ h₂ : Type*}
+
+/-- The socket the rank rule needs: the keep part loses nothing and the read wire is the mirror of
+the write wire. -/
+structure Reciprocal (b : Matrix v h ℂ) (d : Matrix h h ℂ) (c : Matrix h v ℂ) : Prop where
+  keep : dᴴ = -d
+  mirror : b = -cᴴ
+
+/-- Joining and nesting: two reciprocal parts, with or without a reciprocal link `q` between them,
+form a reciprocal part. Taking `b₂ = 0` and `c₂ = 0` nests the second part inside the first. -/
+theorem Reciprocal.join {b₁ : Matrix v h₁ ℂ} {d₁ : Matrix h₁ h₁ ℂ} {c₁ : Matrix h₁ v ℂ}
+    {b₂ : Matrix v h₂ ℂ} {d₂ : Matrix h₂ h₂ ℂ} {c₂ : Matrix h₂ v ℂ}
+    (h₁' : Reciprocal b₁ d₁ c₁) (h₂' : Reciprocal b₂ d₂ c₂) (q : Matrix h₂ h₁ ℂ) :
+    Reciprocal (fromCols b₁ b₂) (fromBlocks d₁ (-qᴴ) q d₂) (fromRows c₁ c₂) where
+  keep := by
+    rw [fromBlocks_conjTranspose, h₁'.keep, h₂'.keep, conjTranspose_neg,
+      conjTranspose_conjTranspose, fromBlocks_neg, neg_neg]
+  mirror := by
+    rw [conjTranspose_fromRows_eq_fromCols_conjTranspose, h₁'.mirror, h₂'.mirror]
+    ext i (j | j) <;> rfl
+
+/-- Moving the boundary: if the first hidden layer of a reciprocal part is made visible, what stays
+hidden is again reciprocal, for the larger observer. -/
+theorem Reciprocal.reveal {b₁ : Matrix v h₁ ℂ} {b₂ : Matrix v h₂ ℂ} {d₁ : Matrix h₁ h₁ ℂ}
+    {p : Matrix h₁ h₂ ℂ} {q : Matrix h₂ h₁ ℂ} {d₂ : Matrix h₂ h₂ ℂ} {c₁ : Matrix h₁ v ℂ}
+    {c₂ : Matrix h₂ v ℂ}
+    (H : Reciprocal (fromCols b₁ b₂) (fromBlocks d₁ p q d₂) (fromRows c₁ c₂)) :
+    Reciprocal (fromRows b₂ p) d₂ (fromCols c₂ q) where
+  keep := by
+    ext i j
+    simpa using congrFun (congrFun H.keep (.inr i)) (.inr j)
+  mirror := by
+    ext (i | i) j
+    · simpa using congrFun (congrFun H.mirror i) (.inr j)
+    · have := congrFun (congrFun H.keep (.inl i)) (.inr j)
+      simp only [conjTranspose_apply, fromBlocks_apply₂₁] at this
+      simp [this]
+
+/-- A reciprocal component run backwards is reciprocal. -/
+theorem Reciprocal.reverse {b : Matrix v h ℂ} {d : Matrix h h ℂ} {c : Matrix h v ℂ}
+    (H : Reciprocal b d c) : Reciprocal cᵀ dᵀ bᵀ where
+  keep := by
+    ext i j
+    simpa using congrFun (congrFun H.keep j) i
+  mirror := by
+    ext i j
+    simp [H.mirror]
+
+/-- An outside change of observer keeps reciprocity when it is read back by its own mirror. -/
+theorem Reciprocal.observe [Fintype v] {b : Matrix v h ℂ} {d : Matrix h h ℂ} {c : Matrix h v ℂ}
+    (H : Reciprocal b d c) (w : Matrix v v' ℂ) : Reciprocal (wᴴ * b) d (c * w) where
+  keep := H.keep
+  mirror := by rw [conjTranspose_mul, H.mirror, Matrix.mul_neg]
+
+open scoped ComplexOrder in
+/-- **The rank rule as a component rule.** Whatever was built with `join`, `reveal`, `reverse` and
+`observe`: the rank of the signed readings is the number of hidden directions that can return. -/
+theorem Reciprocal.rank_eq [Fintype v] [DecidableEq v] [Fintype h] [DecidableEq h]
+    {b : Matrix v h ℂ} {d : Matrix h h ℂ} {c : Matrix h v ℂ} (H : Reciprocal b d c) :
+    (signedTable b d c (Fintype.card h)).rank = Module.finrank ℂ ((h → ℂ) ⧸ dark b d) := by
+  obtain ⟨hd, rfl⟩ := H
+  exact rank_signedTable hd c
+
+end Reciprocal
 
 section Examples
 
@@ -170,11 +249,12 @@ theorem one_way_returns :
   intro y hy
   simpa using mem_dark.mp hy 0
 
-/-- Dark diamond: both wires are live, the two routes cancel, and every reading is zero. -/
+/-- Dark diamond: two routes of equal strength `g` and opposite sign cancel, so every reading is
+zero for every `g`, including `g ≠ 0` where both wires are live. -/
 theorem dark_diamond (g γ : ℂ) (j : ℕ) :
     moment (!![g, -g] : Matrix (Fin 1) (Fin 2) ℂ) ((-γ) • 1) !![g; g] j = 0 := by
   rw [moment, smul_pow, one_pow, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul]
-  ext a b; fin_cases a; fin_cases b; simp [Matrix.mul_apply, Fin.sum_univ_two]
+  ext a b; fin_cases a; fin_cases b; simp
 
 /-- A hidden rotation. -/
 def rotor (w : ℝ) : Matrix (Fin 2) (Fin 2) ℂ := !![0, -(w : ℂ); (w : ℂ), 0]
@@ -252,28 +332,30 @@ section Continuous
 variable {U V : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
 
-/-- The memory kernel is silent for all time exactly when every reading at time zero vanishes. -/
+/-- The memory kernel is silent at all later times exactly when every reading at time zero
+vanishes. -/
 theorem kernel_silent_iff (b : V →L[ℝ] U) (d : V →L[ℝ] V) (u : V) :
-    (∀ t : ℝ, b (exp (t • d) u) = 0) ↔ ∀ k : ℕ, b ((d ^ k) u) = 0 := by
+    (∀ t : ℝ, 0 ≤ t → b (exp (t • d) u) = 0) ↔ ∀ k : ℕ, b ((d ^ k) u) = 0 := by
   constructor
   · intro h0
-    have H : ∀ k : ℕ, ∀ t : ℝ, b (exp (t • d) ((d ^ k) u)) = 0 := by
+    have H : ∀ k : ℕ, ∀ t : ℝ, 0 ≤ t → b (exp (t • d) ((d ^ k) u)) = 0 := by
       intro k
       induction k with
       | zero => simpa using h0
       | succ k ih =>
-        intro t
+        intro t ht
         have h1 : HasDerivAt (fun s : ℝ ↦ b (exp (s • d) ((d ^ k) u)))
             (b ((exp (t • d) * d) ((d ^ k) u))) t := by
           have := (hasDerivAt_exp_smul_const d t).clm_apply (hasDerivAt_const t ((d ^ k) u))
           have h2 := b.hasFDerivAt.comp_hasDerivAt t this
           simpa [Function.comp_def] using h2
-        rw [funext ih] at h1
-        have h3 := h1.unique (hasDerivAt_const t (0 : U))
+        have h2 : HasDerivWithinAt (fun s : ℝ ↦ b (exp (s • d) ((d ^ k) u))) 0 (Set.Ici 0) t :=
+          (hasDerivWithinAt_const t (Set.Ici 0) (0 : U)).congr (fun s hs ↦ ih s hs) (ih t ht)
+        have h3 := (uniqueDiffOn_Ici (0 : ℝ) t ht).eq_deriv _ h1.hasDerivWithinAt h2
         rw [pow_succ']; exact h3
     intro k
-    simpa using H k 0
-  · intro h t
+    simpa using H k 0 le_rfl
+  · intro h t _
     let L : (V →L[ℝ] V) →L[ℝ] U := b.comp (ContinuousLinearMap.apply ℝ V u)
     have hs := (exp_series_hasSum_exp' (𝕂 := ℝ) (t • d)).mapL L
     have hz : ∀ n : ℕ, L ((n.factorial : ℝ)⁻¹ • (t • d) ^ n) = 0 := by

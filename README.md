@@ -51,7 +51,11 @@ the number of readings cannot be lowered (`chain_sharp`), and a route that is pr
 positive semidefinite and its rank is the number of hidden directions that can ever be read
 (`rank_signedTable`). Components side by side add (`moment_parallel`), nested ones may be removed one
 layer at a time with their sources kept (`nested_elimination`), and renaming the hidden coordinates
-changes no reading (`moment_rename`). One-way, dark and damped examples show where the count fails
+changes no reading (`moment_rename`). Changing the observer
+acts only from outside (`moment_observe`), and running a component backwards transposes every reading
+(`moment_reverse`). Reciprocity survives joining, nesting, running backwards, a mirrored change of
+observer, and making one hidden layer visible (`Reciprocal.join`, `.reverse`, `.observe`,
+`.reveal`), so the rank rule applies to whatever is assembled this way (`Reciprocal.rank_eq`). One-way, dark and damped examples show where the count fails
 without reciprocity. That the rank of a table of readings is a minimal size is classical (Ho and
 Kalman, 1966); for memory kernels of Markov chains see arXiv:2610.13951.
 
