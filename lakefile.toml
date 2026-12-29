@@ -1,0 +1,22 @@
+name = "hidden-state-memory-lean"
+version = "1.0.0"
+defaultTargets = ["HiddenState", "Challenge", "Solution"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "3b556f815b813d7d43e156c4ffc2c07abb413ce0"
+
+[[lean_lib]]
+name = "HiddenState"
+roots = ["HiddenState.Elimination", "HiddenState.Density", "HiddenState.Transform"]
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"
+
+[leanOptions]
+relaxedAutoImplicit = false
+maxSynthPendingDepth = 3

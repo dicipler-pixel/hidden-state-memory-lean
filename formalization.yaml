@@ -1,0 +1,120 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "The exact Nakajima-Zwanzig memory equation of a finite visible marginal"
+  description: >-
+    A finite quantum system split into a visible part and an environment evolves by
+    rho' = -i[H, rho]. Its partial trace over the environment satisfies an exact equation with an
+    instantaneous term, a source carried by the hidden part of the initial state, and an integral
+    over the visible past. This formalization proves that equation for every finite system, every
+    matrix H and every reference matrix of trace one, with no assumption on the initial state. It
+    also proves that every initial matrix has exactly one evolution, and gives two two-qubit density
+    matrices with equal visible marginals at time zero whose marginals are opposite basis states at
+    time pi/(4g), so the source term cannot be dropped.
+  authors:
+    - "Jeromie Beasley"
+  license: "MIT"
+  responsible_maintainers:
+    - "Jeromie Beasley"
+
+classification:
+  arxiv: ["math-ph", "quant-ph"]
+  msc2020: ["81S22", "34A30", "47D06"]
+
+sources:
+  - title: "On Quantum Theory of Transport Phenomena: Steady Diffusion"
+    authors: ["Sadao Nakajima"]
+    id: "doi:10.1143/PTP.20.948"
+    type: "paper"
+    location: "Progress of Theoretical Physics 20 (1958), 948-959"
+    relationship: "background"
+    note: "Origin of the projection-operator equation. Cited at paper level."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Ensemble Method in the Theory of Irreversibility"
+    authors: ["Robert Zwanzig"]
+    id: "doi:10.1063/1.1731409"
+    type: "paper"
+    location: "Journal of Chemical Physics 33 (1960), 1338-1341"
+    relationship: "background"
+    note: "Origin of the projection-operator equation. Cited at paper level."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "The Theory of Open Quantum Systems"
+    authors: ["Heinz-Peter Breuer", "Francesco Petruccione"]
+    type: "book"
+    location: "Oxford University Press, 2002, Section 9.1"
+    relationship: "formalizes"
+    note: "Section 9.1.1 gives the projection rho -> tr_E(rho) tensor tau; Section 9.1.2 gives the equation. Formalized here in finite dimension with a time-independent generator."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+related_formalizations:
+  - id: "https://github.com/TauCetiProject/TauCetiRoadmap/pull/5418"
+    relationship: "other"
+    note: >-
+      A roadmap by the same author that states these results as targets for the Tau Ceti library. The
+      step-by-step proofs in HiddenState/Elimination.lean come from its earlier files. This
+      repository uses no Tau Ceti library code.
+
+status:
+  scope: >-
+    Finite visible and environment index types, a time-independent generator -i[H, .] for any complex
+    matrix H, and any reference matrix of trace one. Not formalized: infinite environments,
+    time-dependent generators, decay of the memory kernel, Markov or weak-coupling limits.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Quot.sound", "Classical.choice"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Claude (Anthropic)"]
+      framework: "n/a"
+      tool_setup: "The Lean proofs were written and repaired by Claude under the author's direction. A separate numerical check that does not use Lean compares the equation with a directly computed evolution."
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "subscription-based"
+        hardware: "cloud container"
+      prompting_notes: "n/a"
+  spend_usd: "subscription-based"
+  notes: "The research question and the choice of statements are the author's."
+
+fidelity:
+  divergences: >-
+    The textbook equation is written for the projected joint state P rho in the interaction picture
+    with a time-dependent generator. Here it is written for the visible marginal itself with a
+    time-independent generator, and the inhomogeneous term is kept instead of being set to zero.
+    Hermiticity of H and positivity of the reference matrix are not assumed because they are not
+    needed.
+
+review:
+  status: "self-assessed"
+  notes: "No mathematician or physicist other than the author has reviewed the statements."
+
+alignment:
+  namespace: "HiddenState"
+  statements:
+    - source: "Breuer and Petruccione, Section 9.1.2, in finite dimension"
+      lean: "HiddenState.density_memory_equation"
+      module: "HiddenState.Density"
+      status: "proved"
+      note: "The exact equation, with the initial source kept."
+    - source: "Standard linear ordinary differential equation theory"
+      lean: "HiddenState.exists_unique_evolution"
+      module: "HiddenState.Density"
+      status: "proved"
+      note: "Existence and uniqueness on the whole real line."
+    - source: "Roadmap 5418, Section 3.1"
+      lean: "HiddenState.irrelevant_part_decomposition"
+      module: "HiddenState.Density"
+      status: "proved"
+      note: "Splits the hidden part into correlation and reference mismatch."
+    - source: "Roadmap 5418, Section 3.2"
+      lean: "HiddenState.hidden_distinction_returns"
+      module: "HiddenState.Density"
+      status: "proved"
+      note: "Two-qubit exchange coupling, any nonzero real g."
+
+acknowledgements: "Lean 4 and Mathlib. AI assistance: Claude (Anthropic)."

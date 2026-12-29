@@ -1,0 +1,17 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "HiddenState.density_memory_equation",
+    "HiddenState.exists_unique_evolution",
+    "HiddenState.irrelevant_part_decomposition",
+    "HiddenState.hidden_distinction_returns"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": false
+}
