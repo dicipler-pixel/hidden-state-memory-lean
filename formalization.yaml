@@ -11,7 +11,9 @@ project:
     matrix H and every reference matrix of trace one, with no assumption on the initial state. It
     also proves that every initial matrix has exactly one evolution, and gives two two-qubit density
     matrices with equal visible marginals at time zero whose marginals are opposite basis states at
-    time pi/(4g), so the source term cannot be dropped.
+    time pi/(4g), so the source term cannot be dropped. Finally it characterizes when the visible
+    present suffices: all pairs of evolutions from density matrices with equal visible marginals keep
+    equal marginals for all time if and only if H = A tensor 1 + 1 tensor B, with no coupling.
   authors:
     - "Jeromie Beasley"
   license: "MIT"
@@ -47,6 +49,24 @@ sources:
     location: "Oxford University Press, 2002, Section 9.1"
     relationship: "formalizes"
     note: "Section 9.1.1 gives the projection rho -> tr_E(rho) tensor tau; Section 9.1.2 gives the equation. Formalized here in finite dimension with a time-independent generator."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Kraus representation in the presence of initial correlations"
+    authors: ["Hiroaki Hayashi", "Gen Kimura", "Yukihiro Ota"]
+    id: "doi:10.1103/PhysRevA.67.062109"
+    type: "paper"
+    location: "Physical Review A 67 (2003), 062109"
+    relationship: "background"
+    note: "Earlier treatment, for a time-independent Hamiltonian, of the fact behind marginal_self_contained_iff. Cited through arXiv:2608.18977; the proof here is independent."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Deviation from linear reduced dynamics always occurs for each non-factorisable system-environment unitary evolution"
+    authors: ["Iman Sargolzahi"]
+    id: "arXiv:2608.18977"
+    type: "paper"
+    location: "https://arxiv.org/abs/2608.18977"
+    relationship: "background"
+    note: "The corresponding statement for one fixed unitary evolution and linearity of the reduced dynamics."
     license: "unknown"
     author_endorsement: "not-contacted"
 
@@ -116,5 +136,10 @@ alignment:
       module: "HiddenState.Density"
       status: "proved"
       note: "Two-qubit exchange coupling, any nonzero real g."
+    - source: "Known in the form of Hayashi, Kimura and Ota (2003); stated here for equal visible marginals"
+      lean: "HiddenState.marginal_self_contained_iff"
+      module: "HiddenState.Forget"
+      status: "proved"
+      note: "Density-matrix initial states; H is any complex matrix."
 
 acknowledgements: "Lean 4 and Mathlib. AI assistance: Claude (Anthropic)."

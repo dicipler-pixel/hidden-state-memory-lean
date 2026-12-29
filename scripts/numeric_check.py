@@ -27,3 +27,20 @@ print('without the source    ', e(inst + mem))
 print('memory sign flipped   ', e(inst + src - mem))
 print('memory order reversed ', e(inst + src + bad))
 assert e(inst + src + mem) < 1e-9 and min(e(inst + mem), e(inst + src - mem), e(inst + src + bad)) > 1e-2
+
+
+# When is the visible present enough? Two density matrices with the same visible part are evolved.
+# Without coupling their visible parts must stay equal; with a small coupling they must split.
+def herm(k): A = rnd(k); return A + A.conj().T
+def split(H):
+    worst = 0
+    for _ in range(50):
+        v = herm(N); v -= np.kron(tr(v), np.eye(n) / n)
+        p = (v + np.eye(N)) @ (v + np.eye(N)); q = (v - np.eye(N)) @ (v - np.eye(N))
+        assert np.allclose(tr(p), tr(q))
+        U = expm(-0.7j * H)
+        worst = max(worst, float(np.abs(tr(U @ (p - q) @ U.conj().T)).max() / np.trace(p).real))
+    return worst
+free = np.kron(herm(m), np.eye(n)) + np.kron(np.eye(m), herm(n)); link = np.kron(herm(m), herm(n))
+print('split, no coupling    ', split(free)); print('split, coupling 0.001 ', split(free + 1e-3 * link))
+assert split(free) < 1e-12 and split(free + 1e-3 * link) > 1e-5

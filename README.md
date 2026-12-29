@@ -21,7 +21,7 @@ proof with the source term kept and no assumption on the initial state.
 
 ## What is proved
 
-The four statements in `Challenge.lean`, which needs Mathlib only:
+The five statements in `Challenge.lean`, which needs Mathlib only:
 
 | Theorem | Says |
 | :--- | :--- |
@@ -29,14 +29,22 @@ The four statements in `Challenge.lean`, which needs Mathlib only:
 | `exists_unique_evolution` | every initial matrix has exactly one evolution, so the equation is about something |
 | `irrelevant_part_decomposition` | the hidden part is an initial correlation plus a mismatch of environment states |
 | `hidden_distinction_returns` | two density matrices with the same visible part at time 0 whose visible parts are opposite basis states at time `π/(4g)` |
+| `marginal_self_contained_iff` | the visible present decides the visible future, for all density matrices, exactly when `H = A ⊗ 1 + 1 ⊗ B`: no coupling |
 
-The last one shows why the source term cannot be dropped.
+The fourth shows why the source term cannot be dropped. The fifth says when no memory is needed at
+all: with any coupling, however small, some hidden difference shows in the visible part. That fact is known in
+physics: Hayashi, Kimura and Ota treated a time-independent Hamiltonian in 2003, and Sargolzahi
+(arXiv:2608.18977) any fixed unitary evolution. Here it is stated for equal visible marginals and
+machine-checked.
 
 The library also proves the same elimination step by step (`visible_memory_equation`,
 `density_discrete_memory_equation`), for bounded operators on real Banach spaces
 (`visible_continuous_memory_equation`), the test that finitely many steps decide whether a hidden
-state is ever seen (`source_eq_zero_iff_lt_finrank`), and the Laplace-transformed equation
-(`transformed_trajectory_equation`).
+state is ever seen (`source_eq_zero_iff_lt_finrank`), the Laplace-transformed equation
+(`transformed_trajectory_equation`), and for linear updates when two present states share a visible
+future (`same_future_iff`), when the present reading alone is enough (`present_suffices_iff`), that
+the number of readings cannot be lowered (`chain_sharp`), and a route that is present but dark
+(`dark_route`).
 
 ## What is not claimed
 

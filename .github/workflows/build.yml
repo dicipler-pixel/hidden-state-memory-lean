@@ -1,4 +1,4 @@
-# Builds every module, audits the axioms of the four stated theorems and runs the numerical check.
+# Builds every module, audits the axioms of the five stated theorems and runs the numerical check.
 name: Lean proof check
 on: [push, pull_request, workflow_dispatch]
 permissions:
@@ -23,9 +23,9 @@ jobs:
       - name: Only the three standard axioms
         run: |
           set -euo pipefail
-          printf 'import Solution\n#print axioms HiddenState.density_memory_equation\n#print axioms HiddenState.exists_unique_evolution\n#print axioms HiddenState.irrelevant_part_decomposition\n#print axioms HiddenState.hidden_distinction_returns\n' > audit.lean
+          printf 'import Solution\n#print axioms HiddenState.density_memory_equation\n#print axioms HiddenState.exists_unique_evolution\n#print axioms HiddenState.irrelevant_part_decomposition\n#print axioms HiddenState.hidden_distinction_returns\n#print axioms HiddenState.marginal_self_contained_iff\n' > audit.lean
           lake env lean audit.lean | tee audit.txt
-          test "$(grep -c 'depends on axioms' audit.txt)" -eq 4
+          test "$(grep -c 'depends on axioms' audit.txt)" -eq 5
           ! grep -E 'sorryAx|ofReduceBool|trustCompiler' audit.txt
       - name: Numerical check, without Lean
         run: |

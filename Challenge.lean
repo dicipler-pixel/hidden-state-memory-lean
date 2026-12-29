@@ -23,7 +23,8 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 A finite quantum system is split into a visible part `m` and an environment `n`. The joint matrix
 evolves by `ρ′ = −i[H, ρ]`; only its partial trace over `n` is watched. The visible part then obeys
 an exact equation with three terms: an instantaneous one, one carried by the hidden part of the
-initial state, and an integral over the visible past (Nakajima 1958, Zwanzig 1960).
+initial state, and an integral over the visible past (Nakajima 1958, Zwanzig 1960). The last theorem
+says when the visible part needs nothing but its own present: exactly when `H` has no coupling.
 
 This file imports Mathlib only. Its definitions are those of `HiddenState/Density.lean`. Matrices
 carry the entrywise sup norm; in finite dimension the choice of norm does not affect derivatives.
@@ -114,6 +115,22 @@ theorem hidden_distinction_returns (g : ℝ) (hg : g ≠ 0) :
       traceEnv (ρ₁ 0) = traceEnv (ρ₂ 0) ∧
       traceEnv (ρ₁ (Real.pi / (4 * g))) = Matrix.diagonal ![1, 0] ∧
       traceEnv (ρ₂ (Real.pi / (4 * g))) = Matrix.diagonal ![0, 1] := by
+  sorry
+
+open scoped ComplexOrder in
+/-- **When the visible present is enough.** Take any matrix `H` on a finite visible-and-environment
+system. Every two evolutions that start from density matrices with the same visible marginal keep
+the same visible marginal for ever, exactly when `H = A ⊗ 1 + 1 ⊗ B`, that is, when `H` does not
+couple the two parts. With any coupling at all, some hidden difference shows. -/
+theorem marginal_self_contained_iff [DecidableEq m] [DecidableEq n]
+    (H : Matrix (m × n) (m × n) ℂ) :
+    (∀ ρ₁ ρ₂ : ℝ → Matrix (m × n) (m × n) ℂ,
+      ((ρ₁ 0).PosSemidef ∧ (ρ₁ 0).trace = 1) → ((ρ₂ 0).PosSemidef ∧ (ρ₂ 0).trace = 1) →
+      (∀ t, HasDerivAt ρ₁ (liouvillian H (ρ₁ t)) t) →
+      (∀ t, HasDerivAt ρ₂ (liouvillian H (ρ₂ t)) t) →
+      traceEnv (ρ₁ 0) = traceEnv (ρ₂ 0) → ∀ t, traceEnv (ρ₁ t) = traceEnv (ρ₂ t)) ↔
+    ∃ (A : Matrix m m ℂ) (B : Matrix n n ℂ),
+      H = A ⊗ₖ (1 : Matrix n n ℂ) + (1 : Matrix m m ℂ) ⊗ₖ B := by
   sorry
 
 end HiddenState
