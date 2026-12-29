@@ -46,6 +46,15 @@ future (`same_future_iff`), when the present reading alone is enough (`present_s
 the number of readings cannot be lowered (`chain_sharp`), and a route that is present but dark
 (`dark_route`).
 
+`HiddenState/Rank.lean` treats one memory as a component with three wires (write `c`, keep `d`, read
+`b`). For a reciprocal component (`dᴴ = −d`, `b = −cᴴ`) the signed table of its readings `b dʲ c` is
+positive semidefinite and its rank is the number of hidden directions that can ever be read
+(`rank_signedTable`). Components side by side add (`moment_parallel`), nested ones may be removed one
+layer at a time with their sources kept (`nested_elimination`), and renaming the hidden coordinates
+changes no reading (`moment_rename`). One-way, dark and damped examples show where the count fails
+without reciprocity. That the rank of a table of readings is a minimal size is classical (Ho and
+Kalman, 1966); for memory kernels of Markov chains see arXiv:2610.13951.
+
 ## What is not claimed
 
 Finite dimension only for the density matrices. Nothing here says the memory decays, that a Markov
@@ -57,4 +66,5 @@ approximation holds, or anything about a physical clock or thermodynamics.
 lake exe cache get
 lake build
 python3 scripts/numeric_check.py   # needs numpy and scipy; does not use Lean
+python3 scripts/rank_check.py      # exact arithmetic, no packages needed
 ```

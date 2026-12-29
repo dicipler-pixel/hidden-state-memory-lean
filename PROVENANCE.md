@@ -7,3 +7,8 @@
 - `HiddenState/Forget.lean` follows the section "What a present observation can forget" of the
   author's private note Reading Backward (28 December 2026).
 - Everything else was proved for this repository from Mathlib. No Tau Ceti library code is used.
+- `same_future_iff` and `present_suffices_iff` restate, with new short proofs,
+  `future_decided_by_first_dim_steps` and one direction of `present_observation_closes_iff` from the
+  author's earlier repository dirac-time-lean (`DiracTime/Headline.lean`).
+- `HiddenState/Rank.lean` was prompted by the author's private hidden-memory blueprint of 29 December
+  2026, whose signed Gram identity it proves. The triangle in it is Atlas card B197.
