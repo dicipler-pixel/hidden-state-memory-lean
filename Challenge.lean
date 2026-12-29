@@ -141,9 +141,6 @@ theorem marginal_self_contained_iff [DecidableEq m] [DecidableEq n]
       H = A ⊗ₖ (1 : Matrix n n ℂ) + (1 : Matrix m m ℂ) ⊗ₖ B := by
   sorry
 
-section Join
-variable {m n : Type*} [Fintype m] [Fintype n]
-
 /-- The memory kernel of `density_memory_equation` at lag `t`: `R L Q exp(t QLQ) Q L J`. -/
 noncomputable def visibleKernel (H : Matrix (m × n) (m × n) ℂ) (τ : Matrix n n ℂ) (t : ℝ)
     (σ : Matrix m m ℂ) : Matrix m m ℂ :=
@@ -198,8 +195,6 @@ theorem mem_silentStarts_iff (H : Matrix (m × n) (m × n) ℂ) (τ : Matrix n n
     ρ₀ ∈ silentStarts H τ ↔ ∀ t : ℝ, 0 ≤ t → hiddenSource H τ t ρ₀ = 0 := by
   sorry
 
-end Join
-
 /-- The coupling `Z ⊗ Z` of two qubits. -/
 def zz : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ :=
   Matrix.diagonal fun p ↦ if p.1 = p.2 then 1 else -1
@@ -225,7 +220,7 @@ noncomputable def mixed (n : Type*) [Fintype n] [DecidableEq n] : Matrix n n ℂ
   (Fintype.card n : ℂ)⁻¹ • 1
 
 section Reference
-variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+variable [DecidableEq m] [DecidableEq n]
 
 open scoped ComplexOrder in
 /-- **With no empty level, memory is silent exactly when nothing is coupled.** Let `H` be Hermitian

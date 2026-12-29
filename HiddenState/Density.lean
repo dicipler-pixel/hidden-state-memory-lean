@@ -61,6 +61,46 @@ noncomputable def realCLM {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ 
     (f : E →ₗ[ℂ] F) : E →L[ℝ] F :=
   LinearMap.toContinuousLinearMap (f.restrictScalars ℝ)
 
+/-- The memory kernel of `density_memory_equation` at lag `t`: `R L Q exp(t QLQ) Q L J`. -/
+noncomputable def visibleKernel (H : Matrix (m × n) (m × n) ℂ) (τ : Matrix n n ℂ) (t : ℝ)
+    (σ : Matrix m m ℂ) : Matrix m m ℂ :=
+  let L := realCLM (liouvillian H)
+  let Q := realCLM (irrelevantProj (m := m) τ)
+  traceEnv (L (Q (exp (t • (Q ∘L L ∘L Q)) (Q (L (attachRef τ σ))))))
+
+/-- The hidden source of `density_memory_equation` at time `t`, for the initial matrix `ρ₀`:
+`R L Q exp(t QLQ) Q ρ₀`. -/
+noncomputable def hiddenSource (H : Matrix (m × n) (m × n) ℂ) (τ : Matrix n n ℂ) (t : ℝ)
+    (ρ₀ : Matrix (m × n) (m × n) ℂ) : Matrix m m ℂ :=
+  let L := realCLM (liouvillian H)
+  let Q := realCLM (irrelevantProj (m := m) τ)
+  traceEnv (L (Q (exp (t • (Q ∘L L ∘L Q)) (Q ρ₀))))
+
+/-- The `k`-th reading of the source: `R L Q (QLQ)ᵏ Q`. -/
+def sourceReading (H : Matrix (m × n) (m × n) ℂ) (τ : Matrix n n ℂ) (k : ℕ) :
+    Matrix (m × n) (m × n) ℂ →ₗ[ℂ] Matrix m m ℂ :=
+  let L := liouvillian H
+  let Q := irrelevantProj (m := m) τ
+  traceEnv ∘ₗ (L * Q * (Q * L * Q) ^ k * Q)
+
+/-- The `k`-th reading of the kernel, its `k`-th time derivative at lag `0`:
+`R L Q (QLQ)ᵏ Q L J`. -/
+def memoryReading (H : Matrix (m × n) (m × n) ℂ) (τ : Matrix n n ℂ) (k : ℕ) :
+    Matrix m m ℂ →ₗ[ℂ] Matrix m m ℂ :=
+  sourceReading H τ k ∘ₗ liouvillian H ∘ₗ attachRef τ
+
+/-- The table of kernel readings: block `(i, j)` is the reading `i + j`, written out on the matrix
+units of the visible part. -/
+def memoryTable [DecidableEq m] (H : Matrix (m × n) (m × n) ℂ) (τ : Matrix n n ℂ) (N : ℕ) :
+    Matrix (Fin N × (m × m)) (Fin N × (m × m)) ℂ :=
+  Matrix.of fun p q ↦
+    memoryReading H τ (p.1 + q.1) (Matrix.single q.2.1 q.2.2 1) p.2.1 p.2.2
+
+/-- The initial matrices whose hidden source has no reading at all. -/
+def silentStarts (H : Matrix (m × n) (m × n) ℂ) (τ : Matrix n n ℂ) :
+    Submodule ℂ (Matrix (m × n) (m × n) ℂ) :=
+  ⨅ k : ℕ, LinearMap.ker (sourceReading H τ k)
+
 @[simp] theorem realCLM_apply {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℂ F]
     (f : E →ₗ[ℂ] F) (x : E) : realCLM f x = f x := rfl
@@ -165,6 +205,14 @@ attribute [local instance] Matrix.normedAddCommGroup Matrix.normedSpace
 /-- The two-qubit exchange coupling `(g/2)(X⊗X + Y⊗Y)`: it swaps `∣01⟩` and `∣10⟩` with weight `g`. -/
 def exchange (g : ℝ) : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ :=
   Matrix.of fun p q ↦ if (p = (0, 1) ∧ q = (1, 0)) ∨ (p = (1, 0) ∧ q = (0, 1)) then (g : ℂ) else 0
+
+/-- The coupling `Z ⊗ Z` of two qubits. -/
+def zz : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ :=
+  Matrix.diagonal fun p ↦ if p.1 = p.2 then 1 else -1
+
+/-- A density matrix: the visible qubit in an even superposition, the environment in level `1`. -/
+noncomputable def tilted : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ :=
+  Matrix.of fun p q ↦ if p.2 = 1 ∧ q.2 = 1 then 1 / 2 else 0
 
 noncomputable def exA : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ :=
   Matrix.of fun p q ↦ if (p = (0, 1) ∧ q = (0, 1)) ∨ (p = (1, 0) ∧ q = (1, 0)) then 1 / 2 else 0
