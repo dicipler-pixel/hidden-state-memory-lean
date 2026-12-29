@@ -52,12 +52,12 @@ sources:
     license: "unknown"
     author_endorsement: "not-contacted"
   - title: "Kraus representation in the presence of initial correlations"
-    authors: ["Hiroaki Hayashi", "Gen Kimura", "Yukihiro Ota"]
+    authors: ["Hiroyuki Hayashi", "Gen Kimura", "Yukihiro Ota"]
     id: "doi:10.1103/PhysRevA.67.062109"
     type: "paper"
     location: "Physical Review A 67 (2003), 062109"
     relationship: "background"
-    note: "Earlier treatment, for a time-independent Hamiltonian, of the fact behind marginal_self_contained_iff. Cited through arXiv:2608.18977; the proof here is independent."
+    note: "Earlier treatment, for a time-independent Hamiltonian, of the fact behind marginal_self_contained_iff (arXiv:quant-ph/0303061). The proof here is independent."
     license: "unknown"
     author_endorsement: "not-contacted"
   - title: "Deviation from linear reduced dynamics always occurs for each non-factorisable system-environment unitary evolution"
