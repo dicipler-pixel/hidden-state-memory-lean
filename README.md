@@ -1,4 +1,4 @@
-# The exact memory equation of a visible marginal, in Lean
+# The exact memory equation of a visible marginal, and what its kernel shows, in Lean
 
 Split a finite quantum system into a part you watch and a part you do not. The whole evolves by
 `ρ′ = −i[H, ρ]`, but you only see the partial trace over the hidden part. What equation does the
@@ -21,7 +21,7 @@ proof with the source term kept and no assumption on the initial state.
 
 ## What is proved
 
-The five statements in `Challenge.lean`, which needs Mathlib only:
+The ten statements in `Challenge.lean`, which needs Mathlib only. First, the equation:
 
 | Theorem | Says |
 | :--- | :--- |
@@ -36,6 +36,34 @@ all: with any coupling, however small, some hidden difference shows in the visib
 physics: Hayashi, Kimura and Ota treated a time-independent Hamiltonian in 2003, and Sargolzahi
 (arXiv:2608.18977) any fixed unitary evolution. Here it is stated for equal visible marginals and
 machine-checked.
+
+Then the join between the two hidden terms. The memory term has a kernel, which acts on the visible
+past and depends on the chosen reference `τ`. The source term carries the hidden start. How much does
+the first say about the second?
+
+| Theorem | Says |
+| :--- | :--- |
+| `kernel_silent_iff_uncoupled` | if `H` is Hermitian and `τ` has no empty level, the kernel is silent exactly when nothing is coupled, and lag zero already decides it |
+| `empty_level_hides_coupling` | if `τ` has an empty level, the kernel can be silent at every lag for a coupled system whose hidden start still shows |
+| `rank_memoryTable_mixed` | if `H` is Hermitian and `τ` is evenly mixed, the rank of the table of kernel readings is the number of hidden directions the source can ever show |
+| `visibleKernel_hasSum` | the readings used in that table are the time derivatives of the kernel at lag zero |
+| `mem_silentStarts_iff` | a start counted as silent has a source that vanishes at all later times |
+
+So one choice of reference, the evenly mixed one, lets the memory seen from starts `σ ⊗ 1/n`
+count everything that any start, correlated or not, can show. Having no empty level is enough to detect a
+coupling but not enough to count: `scripts/undercount_check.py` gives, in exact arithmetic, a
+positive definite reference whose table has rank 4 while the source has 6 directions. Hermitian
+`H` is needed too: for `H = E₀₁ ⊗ E₀₁` on two qubits every reading of the mixed kernel is zero, while
+the source has 2 directions (checked by computation, not in Lean).
+
+The proofs are short and the ideas are known. The first row rests on a lemma in `Join.lean`,
+`first_reading_variance`: for Hermitian `H` and `τ` with `Tr τ = 1`, the kernel at lag zero, started in
+`u u†` and read along `v ⊥ u`, is `2 (Tr BτB† − |Tr Bτ|²)`, where `B` is the block of `H` that carries
+`u` to `v`. With no empty level this variance vanishes only if `B` is a multiple of the identity. The
+third row applies the Ho–Kalman rank count to this equation: with the evenly mixed reference and
+Hermitian `H`, writing and reading are adjoint to each other, so what can be written and what can be
+read match. What is offered here is the exact statement for a partial trace and its machine-checked
+proof, not a new rank principle.
 
 The library also proves the same elimination step by step (`visible_memory_equation`,
 `density_discrete_memory_equation`), for bounded operators on real Banach spaces
@@ -55,8 +83,9 @@ changes no reading (`moment_rename`). Changing the observer
 acts only from outside (`moment_observe`), and running a component backwards transposes every reading
 (`moment_reverse`). Reciprocity survives joining, nesting, running backwards, a mirrored change of
 observer, and making one hidden layer visible (`Reciprocal.join`, `.reverse`, `.observe`,
-`.reveal`), so the rank rule applies to whatever is assembled this way (`Reciprocal.rank_eq`). One-way, dark and damped examples show where the count fails
-without reciprocity. That the rank of a table of readings is a minimal size is classical (Ho and
+`.reveal`), so the rank rule applies to whatever is assembled this way (`Reciprocal.rank_eq`). With the evenly
+mixed reference the memory of a Hermitian `H` is such a component (`reciprocal_mixed`). One-way, dark
+and damped examples show where the count fails without reciprocity. That the rank of a table of readings is a minimal size is classical (Ho and
 Kalman, 1966); for memory kernels of Markov chains see arXiv:2610.13951.
 
 ## What is not claimed
@@ -71,4 +100,6 @@ lake exe cache get
 lake build
 python3 scripts/numeric_check.py   # needs numpy and scipy; does not use Lean
 python3 scripts/rank_check.py      # exact arithmetic, no packages needed
+python3 scripts/join_check.py      # needs numpy
+python3 scripts/undercount_check.py  # exact arithmetic, needs sympy
 ```

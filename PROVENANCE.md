@@ -12,3 +12,4 @@
   author's earlier repository dirac-time-lean (`DiracTime/Headline.lean`).
 - `HiddenState/Rank.lean` was prompted by the author's private hidden-memory blueprint of 29 December
   2026, whose signed Gram identity it proves. The triangle in it is Atlas card B197.
+- `HiddenState/Join.lean` was written on 29 December 2026 to join the memory equation to the rank rule.

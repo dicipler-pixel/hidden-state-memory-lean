@@ -6,7 +6,12 @@
     "HiddenState.exists_unique_evolution",
     "HiddenState.irrelevant_part_decomposition",
     "HiddenState.hidden_distinction_returns",
-    "HiddenState.marginal_self_contained_iff"
+    "HiddenState.marginal_self_contained_iff",
+    "HiddenState.visibleKernel_hasSum",
+    "HiddenState.mem_silentStarts_iff",
+    "HiddenState.kernel_silent_iff_uncoupled",
+    "HiddenState.empty_level_hides_coupling",
+    "HiddenState.rank_memoryTable_mixed"
   ],
   "definition_names": [],
   "permitted_axioms": [

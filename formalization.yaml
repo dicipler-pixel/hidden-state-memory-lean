@@ -2,7 +2,7 @@
 version: "v0.4"
 
 project:
-  name: "The exact Nakajima-Zwanzig memory equation of a finite visible marginal"
+  name: "The exact memory equation of a finite visible marginal, and what its kernel shows of the hidden start"
   description: >-
     A finite quantum system split into a visible part and an environment evolves by
     rho' = -i[H, rho]. Its partial trace over the environment satisfies an exact equation with an
@@ -14,6 +14,12 @@ project:
     time pi/(4g), so the source term cannot be dropped. Finally it characterizes when the visible
     present suffices: all pairs of evolutions from density matrices with equal visible marginals keep
     equal marginals for all time if and only if H = A tensor 1 + 1 tensor B, with no coupling.
+    The rest compares the two hidden terms of the equation. The kernel depends on the chosen reference
+    matrix. For Hermitian H and a positive definite reference the kernel vanishes if and only if there
+    is no coupling, and its value at lag zero already decides it. A reference with an empty level can
+    hide a coupling completely, shown for Z tensor Z on two qubits. For Hermitian H and the evenly
+    mixed reference, the rank of the table of kernel derivatives at lag zero equals the dimension of
+    the space of initial matrices modulo those whose source term vanishes at all later times.
   authors:
     - "Jeromie Beasley"
   license: "MIT"
@@ -70,6 +76,16 @@ sources:
     license: "unknown"
     author_endorsement: "not-contacted"
 
+  - title: "Predictive Holonomy and Minimal Completion of Coarse Dynamics"
+    authors: ["Maxim V. Churilov"]
+    id: "arXiv:2610.13951"
+    type: "paper"
+    location: "https://arxiv.org/abs/2610.13951"
+    relationship: "background"
+    note: "For finite Markov chains, the Hankel rank of the memory derivatives is the minimal number of auxiliary coordinates. The idea of reading a hidden dimension from the rank of such a table is older (Ho and Kalman, 1966). rank_memoryTable_mixed is a different statement: it compares the kernel of a partial trace with the source term."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
 related_formalizations:
   - id: "https://github.com/TauCetiProject/TauCetiRoadmap/pull/5418"
     relationship: "other"
@@ -81,7 +97,9 @@ related_formalizations:
 status:
   scope: >-
     Finite visible and environment index types, a time-independent generator -i[H, .] for any complex
-    matrix H, and any reference matrix of trace one. Not formalized: infinite environments,
+    matrix H, and any reference matrix of trace one. The comparison of kernel and source assumes H
+    Hermitian; the no-coupling criterion assumes a positive definite reference and the rank statement
+    the evenly mixed one. Not formalized: infinite environments,
     time-dependent generators, decay of the memory kernel, Markov or weak-coupling limits.
   sorry_count: 0
   sorry_in_definitions: 0
@@ -106,8 +124,8 @@ fidelity:
     The textbook equation is written for the projected joint state P rho in the interaction picture
     with a time-dependent generator. Here it is written for the visible marginal itself with a
     time-independent generator, and the inhomogeneous term is kept instead of being set to zero.
-    Hermiticity of H and positivity of the reference matrix are not assumed because they are not
-    needed.
+    Hermiticity of H and positivity of the reference matrix are not assumed in the memory equation
+    because they are not needed there.
 
 review:
   status: "self-assessed"
@@ -141,5 +159,30 @@ alignment:
       module: "HiddenState.Forget"
       status: "proved"
       note: "Density-matrix initial states; H is any complex matrix."
+    - source: "Definition check for the readings"
+      lean: "HiddenState.visibleKernel_hasSum"
+      module: "HiddenState.Join"
+      status: "proved"
+      note: "The readings are the time derivatives of the kernel at lag zero."
+    - source: "Definition check for the silent starts"
+      lean: "HiddenState.mem_silentStarts_iff"
+      module: "HiddenState.Join"
+      status: "proved"
+      note: "The algebraic definition agrees with a source term that vanishes for all t >= 0."
+    - source: "Statement chosen by the author; no source is known to state it in this form"
+      lean: "HiddenState.kernel_silent_iff_uncoupled"
+      module: "HiddenState.Join"
+      status: "proved"
+      note: "Hermitian H, positive definite reference of trace one. The value at lag zero is twice a variance (first_reading_variance)."
+    - source: "Statement chosen by the author; no source is known to state it in this form"
+      lean: "HiddenState.empty_level_hides_coupling"
+      module: "HiddenState.Join"
+      status: "proved"
+      note: "Z tensor Z with a pure reference: positive definiteness cannot be dropped."
+    - source: "Statement chosen by the author; no source is known to state it in this form"
+      lean: "HiddenState.rank_memoryTable_mixed"
+      module: "HiddenState.Join"
+      status: "proved"
+      note: "Hermitian H, evenly mixed reference. An application of the classical Hankel rank count to the kernel of a partial trace. An exact example outside Lean (scripts/undercount_check.py) has a positive definite reference whose table has rank 4 while the source count is 6."
 
 acknowledgements: "Lean 4 and Mathlib. AI assistance: Claude (Anthropic)."
