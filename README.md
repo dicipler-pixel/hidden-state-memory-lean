@@ -24,7 +24,7 @@ split alone. Of these, `|m|²` are the marginal itself; the rest are hidden.
 | :--- | :--- |
 | `rank_memoryTable_le` | for every `H`, every reference of trace one and every table size, the rank of the table of kernel readings plus `\|m\|²` is at most that number |
 | `rank_memoryTable_mixed_eq` | for Hermitian `H`, the evenly mixed reference `1/n` reaches it |
-| `finite_references_that_undercount` | for Hermitian `H`, on the line from the evenly mixed reference to any other reference of trace one, only finitely many points fall short |
+| `finite_references_that_undercount` | for Hermitian `H`, on the line from the evenly mixed reference to any other reference of trace one, only finitely many points fall short (the parameter may be complex) |
 | `least_hidden_coordinates` | for Hermitian `H`, the number less `\|m\|²` is the least number of hidden coordinates with which a time-independent linear model can have the readings of the mixed kernel; for every reference a model of that size exists |
 | `kernel_silent_iff_uncoupled` | for Hermitian `H` and a positive definite reference, the kernel vanishes exactly when `H = A ⊗ 1 + 1 ⊗ B`, and its value at lag zero already decides it |
 | `empty_level_hides_coupling` | a reference with an empty level can hide a coupling completely: for `Z ⊗ Z` and a pure reference the kernel is zero at every lag, while a density matrix still has a source that is not zero |
@@ -65,11 +65,13 @@ be written and what can be read are adjoint to each other (`reciprocal_mixed`), 
 signs and the factor `1/|n|`, is a Gram matrix. Its rank is the dimension the source can show.
 
 *Almost every reference.* Along a line of references the entries of the table are polynomials in the
-parameter. A minor that is not zero at the evenly mixed point vanishes at finitely many points only, and
-the upper bound does the rest.
+parameter. Fixed matrices cut the table at the evenly mixed point down to an identity. The
+determinant of the same cut is a polynomial in the parameter, so it vanishes at finitely many points
+only, and the upper bound does the rest.
 
 *Least size.* A model with `r` coordinates factors the table through `r` dimensions, so `r` is at least
-its rank. The hidden space modulo the starts with silent source is a model of exactly that size.
+its rank. The space of all joint matrices modulo the starts with silent source is a model of exactly
+that size.
 
 *No coupling.* Started in `u u†` and read along `v ⊥ u`, the kernel at lag zero is
 `2 (Tr BτB† − |Tr Bτ|²)`, where `B` is the block of `H` that carries `u` to `v`

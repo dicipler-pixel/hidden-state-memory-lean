@@ -268,8 +268,8 @@ theorem finite_references_that_undercount [Nonempty n] (H : Matrix (m × n) (m �
 /-- **The count is the least number of hidden coordinates.** Let `H` be Hermitian with the evenly
 mixed reference. If `r` hidden coordinates with a time-independent linear motion `d`, written by `c`
 and read by `b`, have the same readings `b dᵏ c` as the memory kernel, then `r + |m|²` is at least the
-number of directions that ever show. For every reference of trace one a model with exactly that many
-coordinates exists. -/
+number of directions that ever show. For every reference of trace one a model exists whose number
+`r` of hidden coordinates satisfies `r + |m|² =` that number of directions. -/
 theorem least_hidden_coordinates [Nonempty n] (H : Matrix (m × n) (m × n) ℂ) (hH : H.IsHermitian) :
     (∀ (r : ℕ) (b : (Fin r → ℂ) →ₗ[ℂ] Matrix m m ℂ) (d : Module.End ℂ (Fin r → ℂ))
       (c : Matrix m m ℂ →ₗ[ℂ] Fin r → ℂ),

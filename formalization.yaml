@@ -146,7 +146,8 @@ status:
     Finite visible and environment index types, a time-independent generator -i[H, .] for any complex
     matrix H, and any reference matrix of trace one. The upper bound on the rank needs nothing more. Equality assumes H Hermitian and
     the evenly mixed reference, or all but finitely many references on a line through it; the lower bound
-    on hidden coordinates makes the same assumptions; the no-coupling criterion assumes H Hermitian and a positive definite
+    on hidden coordinates assumes H Hermitian and the evenly mixed reference, and a model of that size
+    exists for every reference of trace one; the no-coupling criterion assumes H Hermitian and a positive definite
     reference. Not formalized: infinite environments,
     time-dependent generators, decay of the memory kernel, Markov or weak-coupling limits.
   sorry_count: 0
