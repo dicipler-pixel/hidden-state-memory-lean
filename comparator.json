@@ -4,6 +4,8 @@
   "theorem_names": [
     "HiddenState.rank_memoryTable_le",
     "HiddenState.rank_memoryTable_mixed_eq",
+    "HiddenState.finite_references_that_undercount",
+    "HiddenState.least_hidden_coordinates",
     "HiddenState.kernel_silent_iff_uncoupled",
     "HiddenState.empty_level_hides_coupling",
     "HiddenState.mem_neverSeen_iff",

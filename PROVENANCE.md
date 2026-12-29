@@ -1,6 +1,6 @@
 # Provenance
 
-- The statements follow the author's roadmap "Hidden-state elimination and memory kernels",
+- The memory equation and the return example follow the author's roadmap "Hidden-state elimination and memory kernels",
   TauCetiProject/TauCetiRoadmap pull request 5418.
 - `hidden_variation_of_constants`, `visible_memory_equation`, `visible_history_eq_iff_source_eq` and
   the definitions beside them are taken from that roadmap's earlier files.
@@ -13,5 +13,7 @@
 - `HiddenState/Rank.lean` was prompted by the author's private hidden-memory blueprint of 29 December
   2026, whose signed Gram identity it proves. The triangle in it is Atlas card B197.
 - `HiddenState/Join.lean` was written on 29 December 2026 to join the memory equation to the rank rule.
+  Its rank and no-coupling statements are not in the roadmap. The question comes from the author's private
+  blueprint; the statements were worked out here.
 - Kejun Liu's Lean formalization of the Nakajima-Zwanzig equation (arXiv:2604.17058) was found on
   29 December 2026, after the equation had been proved here. None of its code is used.

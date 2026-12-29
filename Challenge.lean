@@ -33,6 +33,10 @@ of the hidden part can the kernel show?
 * For every reference of trace one, the rank of the table of kernel readings plus `|m|²` is at most
   that number (`rank_memoryTable_le`).
 * For Hermitian `H` and the evenly mixed reference it is equal to it (`rank_memoryTable_mixed_eq`).
+* For Hermitian `H`, on the line from the evenly mixed reference to any other, it is equal to it except
+  at finitely many points (`finite_references_that_undercount`).
+* For Hermitian `H`, the number less `|m|²` is the least number of hidden coordinates of a
+  time-independent linear model with the readings of the mixed kernel (`least_hidden_coordinates`).
 * For Hermitian `H` and a positive definite reference, the kernel vanishes exactly when there is no
   coupling (`kernel_silent_iff_uncoupled`). A reference with an empty level can hide a coupling
   completely (`empty_level_hides_coupling`).
@@ -243,12 +247,38 @@ theorem rank_memoryTable_le (H : Matrix (m × n) (m × n) ℂ) (τ : Matrix n n 
   sorry
 
 /-- **The evenly mixed reference shows all of it.** For Hermitian `H` the bound of
-`rank_memoryTable_le` is reached by the evenly mixed reference: the kernel seen from uncorrelated
-starts counts every direction of the joint matrix that ever shows, correlations included. -/
+`rank_memoryTable_le` is reached by the evenly mixed reference: the rank counts every hidden direction
+that ever shows, correlations included, and the marginal supplies the other `|m|²`. -/
 theorem rank_memoryTable_mixed_eq [Nonempty n] (H : Matrix (m × n) (m × n) ℂ)
     (hH : H.IsHermitian) :
     (memoryTable H (mixed n) (Fintype.card ((m × n) × (m × n)))).rank + Fintype.card m ^ 2 =
       Module.finrank ℂ (Matrix (m × n) (m × n) ℂ ⧸ neverSeen H) := by
+  sorry
+
+/-- **On every line through the evenly mixed one, almost all references show all of it.** Let `H` be
+Hermitian and let `τ` be any reference of trace one. The kernel of the reference `(1 − s) · mixed + s · τ`
+shows every direction that ever shows, except for finitely many `s`. -/
+theorem finite_references_that_undercount [Nonempty n] (H : Matrix (m × n) (m × n) ℂ)
+    (hH : H.IsHermitian) (τ : Matrix n n ℂ) (hτ : τ.trace = 1) :
+    {s : ℂ | (memoryTable H ((1 - s) • mixed n + s • τ)
+        (Fintype.card ((m × n) × (m × n)))).rank + Fintype.card m ^ 2 ≠
+      Module.finrank ℂ (Matrix (m × n) (m × n) ℂ ⧸ neverSeen H)}.Finite := by
+  sorry
+
+/-- **The count is the least number of hidden coordinates.** Let `H` be Hermitian with the evenly
+mixed reference. If `r` hidden coordinates with a time-independent linear motion `d`, written by `c`
+and read by `b`, have the same readings `b dᵏ c` as the memory kernel, then `r + |m|²` is at least the
+number of directions that ever show. For every reference of trace one a model with exactly that many
+coordinates exists. -/
+theorem least_hidden_coordinates [Nonempty n] (H : Matrix (m × n) (m × n) ℂ) (hH : H.IsHermitian) :
+    (∀ (r : ℕ) (b : (Fin r → ℂ) →ₗ[ℂ] Matrix m m ℂ) (d : Module.End ℂ (Fin r → ℂ))
+      (c : Matrix m m ℂ →ₗ[ℂ] Fin r → ℂ),
+      (∀ k, memoryReading H (mixed n) k = b ∘ₗ (d ^ k) ∘ₗ c) →
+        Module.finrank ℂ (Matrix (m × n) (m × n) ℂ ⧸ neverSeen H) ≤ r + Fintype.card m ^ 2) ∧
+    ∀ τ : Matrix n n ℂ, τ.trace = 1 → ∃ (r : ℕ) (b : (Fin r → ℂ) →ₗ[ℂ] Matrix m m ℂ)
+      (d : Module.End ℂ (Fin r → ℂ)) (c : Matrix m m ℂ →ₗ[ℂ] Fin r → ℂ),
+      (∀ k, memoryReading H τ k = b ∘ₗ (d ^ k) ∘ₗ c) ∧
+        Module.finrank ℂ (Matrix (m × n) (m × n) ℂ ⧸ neverSeen H) = r + Fintype.card m ^ 2 := by
   sorry
 
 end Reference

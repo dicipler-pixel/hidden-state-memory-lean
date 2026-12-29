@@ -66,3 +66,9 @@ if __name__=='__main__':
         G=H if t%2 else np.array([[rng.randint(-2,2)*(rng.random()<.5) for _ in range(m*n)] for _ in range(m*n)],dtype=np.int64)
         k,s=test(G%p,T%p,m,n);c['any']+=1;c['any_below']+=k<=s;c['any_strict']+=k<s
     print(c);assert c['mixed_equal']==c['mixed'] and c['any_below']==c['any']
+    # the reference that shows 4 of 6 (undercount_check.py), mixed with a little of the evenly mixed one
+    q=lambda a,b:a*pow(b,p-2,p)%p
+    H=np.zeros((4,4),np.int64);H[1,1]=1;H[2,2],H[2,3],H[3,2],H[3,3]=q(27,25),q(36,25),q(36,25),q(48,25)
+    T=np.array([[q(1,2),-q(3,8)%p],[-q(3,8)%p,q(1,2)]],dtype=np.int64);M=np.eye(2,dtype=np.int64)*q(1,2)
+    out=[test(H,(M*q(8-k,8)+T*q(k,8))%p,2,2) for k in range(9)];print('8 = all skew:',out)
+    assert out[8]==(4,6) and all(o==(6,6) for o in out[:8])

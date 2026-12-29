@@ -12,12 +12,14 @@ project:
     times. For every H and every reference of trace one, the rank of the table of kernel derivatives at
     lag zero, plus the number of visible matrix entries, is at most the dimension of the joint matrices
     modulo those never seen, a number in which no reference enters. For Hermitian H the evenly mixed
-    reference attains it. For Hermitian H and a positive definite reference the kernel vanishes if and
+    reference attains it, and so does every reference on the line from it to any other, up to finitely
+    many. The number less the visible entries is the least number of hidden coordinates of a
+    time-independent linear model with the readings of the mixed kernel. For Hermitian H and a positive definite reference the kernel vanishes if and
     only if H = A tensor 1 + 1 tensor B, and its value at lag zero decides this; a reference with an
     empty level can hide a coupling completely, shown for Z tensor Z on two qubits. Also proved are the
     equation itself with its source term and no assumption on the initial state, existence and
-    uniqueness of the evolution, two density matrices with equal marginals that later become opposite
-    basis states, and that the visible present suffices for all density matrices if and only if there
+    uniqueness of the evolution, two density matrices with equal marginals whose marginals later become
+    opposite basis states, and that the visible present suffices for all density matrices if and only if there
     is no coupling.
   authors:
     - "Jeromie Beasley"
@@ -85,6 +87,23 @@ sources:
     license: "unknown"
     author_endorsement: "not-contacted"
 
+  - title: "Effective construction of linear state-variable models from input/output functions"
+    authors: ["B. L. Ho", "R. E. Kalman"]
+    type: "paper"
+    location: "Regelungstechnik 14 (1966), 545-548"
+    relationship: "background"
+    note: "Rank of a table of readings as the least size of a linear model. Cited at paper level."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Transport, Collective Motion, and Brownian Motion"
+    authors: ["Hazime Mori"]
+    id: "doi:10.1143/PTP.33.423"
+    type: "paper"
+    location: "Progress of Theoretical Physics 33 (1965), 423-455"
+    relationship: "background"
+    note: "Orthogonal projection, for which the memory kernel is a correlation of the source. Cited at paper level."
+    license: "unknown"
+    author_endorsement: "not-contacted"
   - title: "Quantum Hamiltonian identification from measurement time traces"
     authors: ["Jun Zhang", "Mohan Sarovar"]
     id: "arXiv:1401.5780"
@@ -110,14 +129,15 @@ related_formalizations:
     note: >-
       Kejun Liu's formalization for arXiv:2604.17058 (Apache-2.0). It proves the Nakajima-Zwanzig
       equation with its inhomogeneous term for a bounded projection on a complex Banach space
-      (hasDerivAt_projectedState_nz_exp), with a finite partial trace, and then causality and
+      (hasDerivAt_projectedState_nz_exp), separately a finite partial-trace projection, and then causality and
       Kramers-Kronig relations. density_memory_equation overlaps with it and was proved independently,
       with no shared code. The rank, no-coupling and never-seen statements here are not in it. Compared
       at commit 30d2143cf2548792955c0d97b16aee30559ffbf4.
   - id: "https://github.com/TauCetiProject/TauCetiRoadmap/pull/5418"
     relationship: "other"
     note: >-
-      A roadmap by the same author that states these results as targets for the Tau Ceti library. The
+      A roadmap by the same author that states the memory equation and the return example as targets for
+      the Tau Ceti library. It does not contain the rank or no-coupling statements. The
       step-by-step proofs in HiddenState/Elimination.lean come from its earlier files. This
       repository uses no Tau Ceti library code.
 
@@ -125,7 +145,8 @@ status:
   scope: >-
     Finite visible and environment index types, a time-independent generator -i[H, .] for any complex
     matrix H, and any reference matrix of trace one. The upper bound on the rank needs nothing more. Equality assumes H Hermitian and
-    the evenly mixed reference; the no-coupling criterion assumes H Hermitian and a positive definite
+    the evenly mixed reference, or all but finitely many references on a line through it; the lower bound
+    on hidden coordinates makes the same assumptions; the no-coupling criterion assumes H Hermitian and a positive definite
     reference. Not formalized: infinite environments,
     time-dependent generators, decay of the memory kernel, Markov or weak-coupling limits.
   sorry_count: 0
@@ -155,8 +176,8 @@ fidelity:
     because they are not needed there.
 
 review:
-  status: "self-assessed"
-  notes: "No mathematician or physicist other than the author has reviewed the statements."
+  status: "agent-reviewed"
+  notes: "Checked by separate AI agents and by numerical scripts under the author's direction. No independent mathematician or physicist has reviewed the statements."
 
 alignment:
   namespace: "HiddenState"
@@ -171,6 +192,16 @@ alignment:
       module: "HiddenState.Join"
       status: "proved"
       note: "Hermitian H, evenly mixed reference, nonempty environment. The table has as many block rows as a joint matrix has entries. An exact example outside Lean (scripts/undercount_check.py) has a positive definite reference that shows 4 of 6 hidden directions, so equality fails for some positive definite references."
+    - source: "Formulated in this project after a suggestion of an AI reviewer"
+      lean: "HiddenState.finite_references_that_undercount"
+      module: "HiddenState.Join"
+      status: "proved"
+      note: "Hermitian H, any reference of trace one, complex mixing parameter."
+    - source: "Formulated in this project after a suggestion of an AI reviewer; minimal realization is classical (Ho and Kalman, 1966)"
+      lean: "HiddenState.least_hidden_coordinates"
+      module: "HiddenState.Join"
+      status: "proved"
+      note: "Lower bound for Hermitian H and the evenly mixed reference; a model of that size exists for every reference of trace one."
     - source: "Formulated in this project"
       lean: "HiddenState.kernel_silent_iff_uncoupled"
       module: "HiddenState.Join"

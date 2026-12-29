@@ -24,11 +24,15 @@ split alone. Of these, `|m|²` are the marginal itself; the rest are hidden.
 | :--- | :--- |
 | `rank_memoryTable_le` | for every `H`, every reference of trace one and every table size, the rank of the table of kernel readings plus `\|m\|²` is at most that number |
 | `rank_memoryTable_mixed_eq` | for Hermitian `H`, the evenly mixed reference `1/n` reaches it |
+| `finite_references_that_undercount` | for Hermitian `H`, on the line from the evenly mixed reference to any other reference of trace one, only finitely many points fall short |
+| `least_hidden_coordinates` | for Hermitian `H`, the number less `\|m\|²` is the least number of hidden coordinates with which a time-independent linear model can have the readings of the mixed kernel; for every reference a model of that size exists |
 | `kernel_silent_iff_uncoupled` | for Hermitian `H` and a positive definite reference, the kernel vanishes exactly when `H = A ⊗ 1 + 1 ⊗ B`, and its value at lag zero already decides it |
 | `empty_level_hides_coupling` | a reference with an empty level can hide a coupling completely: for `Z ⊗ Z` and a pure reference the kernel is zero at every lag, while a density matrix still has a source that is not zero |
 
-The kernel is what uncorrelated starts `σ ⊗ τ` feel. So with an evenly mixed environment, uncorrelated
-starts already count every hidden direction that any start, correlated or not, can show.
+The kernel is what uncorrelated starts `σ ⊗ τ` feel. So for Hermitian `H`, the rank
+of what is read from uncorrelated starts with an evenly mixed environment equals the number of hidden
+directions that any start, correlated or not, can show. The evenly mixed reference is not the only one
+that does this: on every line through it, all but finitely many references do.
 
 Two statements tie the definitions to their meaning: `mem_neverSeen_iff` (a matrix is in `neverSeen H`
 exactly when its evolution has zero partial trace at all times) and `visibleKernel_hasSum` (the
@@ -36,7 +40,7 @@ readings are the time derivatives of the kernel at lag zero).
 
 **The hypotheses matter.** Being positive definite is enough to detect a coupling but not to count:
 `scripts/undercount_check.py` gives, in exact arithmetic, a positive definite reference that shows 4 of
-6 hidden directions. Hermitian `H` is needed for equality: for `H = E₀₁ ⊗ E₀₁` on two qubits the mixed
+6 hidden directions, one of the finitely many exceptions on its line. Hermitian `H` is needed for equality: for `H = E₀₁ ⊗ E₀₁` on two qubits the mixed
 kernel shows none of 2. Both examples are computed, not proved in Lean.
 
 ## The equation behind it
@@ -58,7 +62,14 @@ the same for every reference, although the source itself is not.
 *Equality.* For the evenly mixed reference, attaching the environment is a multiple of the adjoint of
 the partial trace in the Hilbert–Schmidt product, and `L` is skew-adjoint for Hermitian `H`. So what can
 be written and what can be read are adjoint to each other (`reciprocal_mixed`), and the table, up to
-signs, is a Gram matrix. Its rank is the dimension the source can show.
+signs and the factor `1/|n|`, is a Gram matrix. Its rank is the dimension the source can show.
+
+*Almost every reference.* Along a line of references the entries of the table are polynomials in the
+parameter. A minor that is not zero at the evenly mixed point vanishes at finitely many points only, and
+the upper bound does the rest.
+
+*Least size.* A model with `r` coordinates factors the table through `r` dimensions, so `r` is at least
+its rank. The hidden space modulo the starts with silent source is a model of exactly that size.
 
 *No coupling.* Started in `u u†` and read along `v ⊥ u`, the kernel at lag zero is
 `2 (Tr BτB† − |Tr Bτ|²)`, where `B` is the block of `H` that carries `u` to `v`
@@ -67,21 +78,23 @@ the identity.
 
 ## What is known and what is not claimed
 
-The equation is classical. Counting hidden dimension by the rank of a table of readings goes back to Ho
-and Kalman (1966). Zhang and Sarovar (arXiv:1401.5780) use system realization to identify Hamiltonians
+The equation is classical. Counting hidden dimension by the rank of a table of readings, and its meaning
+as a least number of coordinates, goes back to Ho and Kalman (1966). That a memory kernel is a Gram
+matrix of the source when the projection is orthogonal is the mechanism of Mori (1965). Zhang and Sarovar (arXiv:1401.5780) use system realization to identify Hamiltonians
 from time traces, and Guo (arXiv:2205.06521) reconstructs a minimal environment from multi-time
 measurements. For finite Markov chains, Churilov (arXiv:2610.13951) relates the rank of memory
 derivatives to auxiliary coordinates. The fact behind `marginal_self_contained_iff` is known in
 physics: Hayashi, Kimura and Ota (2003), and Sargolzahi (arXiv:2608.18977).
 
-The proofs are short once these ideas are put together. We searched for the two rank statements for the
-Nakajima–Zwanzig kernel and did not find them stated; whether they are new is not known.
+What is offered here is these ideas applied to the partial trace, where the reference is a free choice.
+We searched for the rank statements for the Nakajima–Zwanzig kernel and did not find them stated;
+whether they are new is not known.
 
 **Earlier Lean work.** Liu's formalization for arXiv:2604.17058
 ([causality-open-quantum-systems-lean](https://github.com/KejunLiuGitHub/causality-open-quantum-systems-lean))
 proves the Nakajima–Zwanzig equation, source included, for a bounded projection on a complex Banach
-space (`hasDerivAt_projectedState_nz_exp`), with a finite partial trace as an example, and goes on to
-causality and Kramers–Kronig relations. The equation here was proved independently, before we knew of
+space (`hasDerivAt_projectedState_nz_exp`), separately builds the finite partial-trace projection, and
+goes on to causality and Kramers–Kronig relations. The equation here was proved independently, before we knew of
 that work, and uses none of its code. The counting, no-coupling and never-seen statements are not in it.
 
 Finite dimension only for the density matrices. Nothing here says the memory decays, that a Markov

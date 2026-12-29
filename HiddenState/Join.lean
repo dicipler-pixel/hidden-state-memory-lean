@@ -17,6 +17,8 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.StdBasis
+public import Mathlib.Algebra.Polynomial.Roots
+public import Mathlib.RingTheory.Polynomial.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -766,8 +768,8 @@ theorem rank_memoryTable_le (H : Matrix (m × n) (m × n) ℂ) (τ : Matrix n n 
     (Matrix.stdBasis ℂ (m × n) (m × n)) _ _ fun x hx ↦ sourceTable_mulVec_silent H τ N hx)) _
 
 /-- **The evenly mixed reference shows all of it.** For Hermitian `H` the bound of
-`rank_memoryTable_le` is reached by the evenly mixed reference: the kernel seen from uncorrelated
-starts counts every direction of the joint matrix that ever shows, correlations included. -/
+`rank_memoryTable_le` is reached by the evenly mixed reference: the rank counts every hidden direction
+that ever shows, correlations included, and the marginal supplies the other `|m|²`. -/
 theorem rank_memoryTable_mixed_eq [Nonempty n] (H : Matrix (m × n) (m × n) ℂ)
     (hH : H.IsHermitian) :
     (memoryTable H (mixed n) (Fintype.card ((m × n) × (m × n)))).rank + Fintype.card m ^ 2 =
@@ -776,6 +778,249 @@ theorem rank_memoryTable_mixed_eq [Nonempty n] (H : Matrix (m × n) (m × n) ℂ
   have hτ : (mixed n).trace = 1 := by
     rw [mixed, trace_smul, trace_one, smul_eq_mul, inv_mul_cancel₀ hn]
   rw [rank_memoryTable_mixed H hH, finrank_seen H (mixed n) hτ, add_comm]
+
+section Generic
+
+/-- A matrix whose entries are polynomials in one parameter. -/
+def IsPolyFamily {ι κ : Type*} (M : ℂ → Matrix ι κ ℂ) : Prop :=
+  ∃ P : Matrix ι κ (Polynomial ℂ), ∀ s, M s = P.map (Polynomial.eval s)
+
+theorem IsPolyFamily.const {ι κ : Type*} (A : Matrix ι κ ℂ) : IsPolyFamily fun _ ↦ A :=
+  ⟨A.map Polynomial.C, fun s ↦ by ext i j; simp⟩
+
+theorem IsPolyFamily.mul {ι κ μ : Type*} [Fintype κ] {M : ℂ → Matrix ι κ ℂ}
+    {K : ℂ → Matrix κ μ ℂ} (hM : IsPolyFamily M) (hK : IsPolyFamily K) :
+    IsPolyFamily fun s ↦ M s * K s := by
+  obtain ⟨P, hP⟩ := hM
+  obtain ⟨R, hR⟩ := hK
+  refine ⟨P * R, fun s ↦ ?_⟩
+  ext i j
+  have h : M s * K s = (P * R).map (Polynomial.evalRingHom s) := by
+    rw [hP, hR, Matrix.map_mul]; rfl
+  exact congrFun (congrFun h i) j
+
+theorem IsPolyFamily.sub {ι κ : Type*} {M K : ℂ → Matrix ι κ ℂ} (hM : IsPolyFamily M)
+    (hK : IsPolyFamily K) : IsPolyFamily fun s ↦ M s - K s := by
+  obtain ⟨P, hP⟩ := hM
+  obtain ⟨R, hR⟩ := hK
+  exact ⟨P - R, fun s ↦ by ext i j; simp [hP, hR]⟩
+
+theorem IsPolyFamily.affine {ι κ : Type*} (A B : Matrix ι κ ℂ) :
+    IsPolyFamily fun s ↦ A + s • B :=
+  ⟨A.map Polynomial.C + Matrix.of fun i j ↦ Polynomial.X * Polynomial.C (B i j),
+    fun s ↦ by ext i j; simp; ring⟩
+
+theorem IsPolyFamily.pow {ι : Type*} [Fintype ι] [DecidableEq ι] {M : ℂ → Matrix ι ι ℂ}
+    (hM : IsPolyFamily M) (k : ℕ) : IsPolyFamily fun s ↦ M s ^ k := by
+  induction k with
+  | zero => simpa using IsPolyFamily.const (1 : Matrix ι ι ℂ)
+  | succ k ih => simpa only [pow_succ] using ih.mul hM
+
+/-- A matrix of rank `r` is cut down to the identity of size `r` by matrices on both sides. -/
+theorem exists_mul_mul_eq_one {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι]
+    [DecidableEq κ] (A : Matrix ι κ ℂ) :
+    ∃ (X : Matrix (Fin A.rank) ι ℂ) (Y : Matrix κ (Fin A.rank) ℂ), X * A * Y = 1 := by
+  have hr : Module.finrank ℂ (LinearMap.range A.mulVecLin) = A.rank := by
+    rw [Matrix.rank_eq_finrank_range_toLin A (Pi.basisFun ℂ ι) (Pi.basisFun ℂ κ),
+      Matrix.toLin_eq_toLin', Matrix.toLin'_apply']
+  generalize A.rank = r at hr
+  let f := A.mulVecLin
+  let e : (Fin r → ℂ) ≃ₗ[ℂ] LinearMap.range f :=
+    LinearEquiv.ofFinrankEq _ _ (by rw [hr]; simp)
+  obtain ⟨g, hg⟩ := (LinearMap.range f).subtype.exists_leftInverse_of_injective
+    (Submodule.ker_subtype _)
+  obtain ⟨k, hk⟩ := f.rangeRestrict.exists_rightInverse_of_surjective
+    (LinearMap.range_rangeRestrict f)
+  refine ⟨LinearMap.toMatrix' ((e.symm : _ →ₗ[ℂ] _) ∘ₗ g),
+    LinearMap.toMatrix' (k ∘ₗ (e : _ →ₗ[ℂ] _)), ?_⟩
+  have hf : A = LinearMap.toMatrix' f := (Matrix.toMatrix'_mulVecLin A).symm
+  rw [hf, ← LinearMap.toMatrix'_comp, ← LinearMap.toMatrix'_comp, ← LinearMap.toMatrix'_id]
+  congr 1
+  refine LinearMap.ext fun x ↦ ?_
+  have h1 : f (k (e x)) = (e x : ι → ℂ) := congrArg Subtype.val (LinearMap.congr_fun hk (e x))
+  have h2 : g (e x : ι → ℂ) = e x := LinearMap.congr_fun hg (e x)
+  change e.symm (g (f (k (e x)))) = x
+  rw [h1, h2, LinearEquiv.symm_apply_apply]
+
+/-- Along a polynomial family the rank is at least its value at `0`, except at finitely many
+parameters. -/
+theorem IsPolyFamily.finite_rank_lt {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι]
+    [DecidableEq κ] {M : ℂ → Matrix ι κ ℂ} (hM : IsPolyFamily M) :
+    {s : ℂ | (M s).rank < (M 0).rank}.Finite := by
+  obtain ⟨X, Y, hXY⟩ := exists_mul_mul_eq_one (M 0)
+  obtain ⟨P, hP⟩ := ((IsPolyFamily.const X).mul hM).mul (IsPolyFamily.const Y)
+  have hdet (s : ℂ) : (X * M s * Y).det = P.det.eval s := by
+    have h : P.map (Polynomial.eval s) = (Polynomial.evalRingHom s).mapMatrix P := rfl
+    have h' : X * M s * Y = P.map (Polynomial.eval s) := hP s
+    rw [h', h, ← RingHom.map_det]; rfl
+  have hne : P.det ≠ 0 := by
+    intro h
+    have := hdet 0
+    rw [hXY, det_one, h, Polynomial.eval_zero] at this
+    exact one_ne_zero this
+  refine (Polynomial.finite_setOfPred_isRoot hne).subset fun s hs ↦ ?_
+  by_contra hroot
+  have hu : IsUnit (X * M s * Y) := by
+    rw [Matrix.isUnit_iff_isUnit_det, hdet, isUnit_iff_ne_zero]; exact hroot
+  have h1 := Matrix.rank_of_isUnit _ hu
+  rw [Fintype.card_fin] at h1
+  have h2 := (Matrix.rank_mul_le_left (X * M s) Y).trans (Matrix.rank_mul_le_right X (M s))
+  have h3 : (M s).rank < (M 0).rank := hs
+  omega
+
+omit [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] in
+theorem attachRef_affine (α β : Matrix n n ℂ) (s : ℂ) :
+    attachRef (m := m) (α + s • β) = attachRef α + s • attachRef β := by
+  refine LinearMap.ext fun σ ↦ ?_
+  ext i j
+  simp [attachRef, mul_add, mul_left_comm]
+
+theorem isPolyFamily_memoryTable (H : Matrix (m × n) (m × n) ℂ) (α β : Matrix n n ℂ) (N : ℕ) :
+    IsPolyFamily fun s : ℂ ↦ memoryTable (m := m) H (α + s • β) N := by
+  have hJ : IsPolyFamily fun s : ℂ ↦ onUnits (attachRef (m := m) (α + s • β)) := by
+    have e : (fun s : ℂ ↦ onUnits (attachRef (m := m) (α + s • β))) =
+        fun s : ℂ ↦ onUnits (attachRef (m := m) α) + s • onUnits (attachRef (m := m) β) := by
+      funext s; rw [attachRef_affine, onUnits, map_add, map_smul]
+    rw [e]; exact .affine _ _
+  have hQ : IsPolyFamily fun s : ℂ ↦ onUnits (irrelevantProj (m := m) (α + s • β)) := by
+    have e : (fun s : ℂ ↦ onUnits (irrelevantProj (m := m) (α + s • β))) = fun s : ℂ ↦
+        1 - onUnits (attachRef (m := m) (α + s • β)) * onUnits (traceEnv (m := m) (n := n)) := by
+      funext s
+      rw [← onUnits_comp, irrelevantProj, onUnits, map_sub]
+      congr 1
+      exact LinearMap.toMatrix_one _
+    rw [e]; exact (IsPolyFamily.const _).sub (hJ.mul (.const _))
+  have hk (k : ℕ) : IsPolyFamily fun s : ℂ ↦ onUnits (memoryReading (m := m) H (α + s • β) k) := by
+    have e : (fun s : ℂ ↦ onUnits (memoryReading (m := m) H (α + s • β) k)) = fun s : ℂ ↦
+        onUnits (traceEnv (m := m) (n := n)) * (onUnits (liouvillian H) *
+          onUnits (irrelevantProj (m := m) (α + s • β)) *
+          (onUnits (irrelevantProj (m := m) (α + s • β)) * onUnits (liouvillian H) *
+            onUnits (irrelevantProj (m := m) (α + s • β))) ^ k *
+          onUnits (irrelevantProj (m := m) (α + s • β))) *
+        (onUnits (liouvillian H) * onUnits (attachRef (m := m) (α + s • β))) := by
+      funext s
+      simp only [← onUnits_comp, ← onUnits_pow]
+      rfl
+    rw [e]
+    exact ((IsPolyFamily.const _).mul ((((IsPolyFamily.const _).mul hQ).mul
+      (((hQ.mul (.const _)).mul hQ).pow k)).mul hQ)).mul ((IsPolyFamily.const _).mul hJ)
+  choose P hP using hk
+  refine ⟨Matrix.of fun p q ↦ P (p.1 + q.1) p.2 q.2, fun s ↦ ?_⟩
+  ext p q
+  change memoryTable (m := m) H (α + s • β) N p q = _
+  rw [memoryTable, Matrix.of_apply, ← onUnits_apply]
+  exact congrFun (congrFun (hP (p.1 + q.1) s) p.2) q.2
+
+/-- **On every line through the evenly mixed one, almost all references show all of it.** Let `H` be
+Hermitian and let `τ` be any reference of trace one. The kernel of the reference `(1 − s) · mixed + s · τ`
+shows every direction that ever shows, except for finitely many `s`. -/
+theorem finite_references_that_undercount [Nonempty n] (H : Matrix (m × n) (m × n) ℂ)
+    (hH : H.IsHermitian) (τ : Matrix n n ℂ) (hτ : τ.trace = 1) :
+    {s : ℂ | (memoryTable H ((1 - s) • mixed n + s • τ)
+        (Fintype.card ((m × n) × (m × n)))).rank + Fintype.card m ^ 2 ≠
+      Module.finrank ℂ (Matrix (m × n) (m × n) ℂ ⧸ neverSeen H)}.Finite := by
+  have hn : (Fintype.card n : ℂ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+  have hm : (mixed n).trace = 1 := by
+    rw [mixed, trace_smul, trace_one, smul_eq_mul, inv_mul_cancel₀ hn]
+  have e (s : ℂ) : (1 - s) • mixed n + s • τ = mixed n + s • (τ - mixed n) := by module
+  have hfin := (isPolyFamily_memoryTable (m := m) H (mixed n) (τ - mixed n)
+    (Fintype.card ((m × n) × (m × n)))).finite_rank_lt
+  refine hfin.subset fun s hs ↦ ?_
+  have hs' : _ ≠ _ := hs
+  have ht : ((1 - s) • mixed n + s • τ).trace = 1 := by
+    rw [trace_add, trace_smul, trace_smul, hm, hτ]; simp
+  have h1 := rank_memoryTable_le H _ ht (Fintype.card ((m × n) × (m × n)))
+  have h2 := rank_memoryTable_mixed_eq H hH
+  rw [e] at hs' h1
+  change (memoryTable H (mixed n + s • (τ - mixed n)) _).rank <
+    (memoryTable H (mixed n + (0 : ℂ) • (τ - mixed n)) _).rank
+  rw [zero_smul, add_zero]
+  omega
+
+/-- **The count is the least number of hidden coordinates.** Let `H` be Hermitian with the evenly
+mixed reference. If `r` hidden coordinates with a time-independent linear motion `d`, written by `c`
+and read by `b`, have the same readings `b dᵏ c` as the memory kernel, then `r + |m|²` is at least the
+number of directions that ever show. For every reference of trace one a model with exactly that many
+coordinates exists. -/
+theorem least_hidden_coordinates [Nonempty n] (H : Matrix (m × n) (m × n) ℂ) (hH : H.IsHermitian) :
+    (∀ (r : ℕ) (b : (Fin r → ℂ) →ₗ[ℂ] Matrix m m ℂ) (d : Module.End ℂ (Fin r → ℂ))
+      (c : Matrix m m ℂ →ₗ[ℂ] Fin r → ℂ),
+      (∀ k, memoryReading H (mixed n) k = b ∘ₗ (d ^ k) ∘ₗ c) →
+        Module.finrank ℂ (Matrix (m × n) (m × n) ℂ ⧸ neverSeen H) ≤ r + Fintype.card m ^ 2) ∧
+    ∀ τ : Matrix n n ℂ, τ.trace = 1 → ∃ (r : ℕ) (b : (Fin r → ℂ) →ₗ[ℂ] Matrix m m ℂ)
+      (d : Module.End ℂ (Fin r → ℂ)) (c : Matrix m m ℂ →ₗ[ℂ] Fin r → ℂ),
+      (∀ k, memoryReading H τ k = b ∘ₗ (d ^ k) ∘ₗ c) ∧
+        Module.finrank ℂ (Matrix (m × n) (m × n) ℂ ⧸ neverSeen H) = r + Fintype.card m ^ 2 := by
+  constructor
+  · intro r b d c h
+    rw [← rank_memoryTable_mixed_eq H hH]
+    refine Nat.add_le_add_right ?_ _
+    let B := LinearMap.toMatrix (Pi.basisFun ℂ (Fin r)) (Matrix.stdBasis ℂ m m)
+    let C := LinearMap.toMatrix (Matrix.stdBasis ℂ m m) (Pi.basisFun ℂ (Fin r))
+    have hT : memoryTable H (mixed n) (Fintype.card ((m × n) × (m × n))) =
+        (Matrix.of fun p i ↦ B (b ∘ₗ d ^ (p.1 : ℕ)) p.2 i) *
+          (Matrix.of fun i q ↦ C ((d ^ (q.1 : ℕ)) ∘ₗ c) i q.2) := by
+      ext p q
+      have e : memoryReading H (mixed n) (p.1 + q.1) =
+          (b ∘ₗ d ^ (p.1 : ℕ)) ∘ₗ ((d ^ (q.1 : ℕ)) ∘ₗ c) := by
+        rw [h, pow_add]; rfl
+      rw [memoryTable, Matrix.of_apply, ← onUnits_apply, e, onUnits,
+        LinearMap.toMatrix_comp _ (Pi.basisFun ℂ (Fin r))]
+      rfl
+    rw [hT]
+    exact (Matrix.rank_mul_le_right _ _).trans ((Matrix.rank_le_card_height _).trans (by simp))
+  · intro τ hτ
+    set Q := irrelevantProj (m := m) τ with hQ
+    set D := Q * liouvillian H * Q with hD
+    let S := silentStarts H τ
+    have hi (x) : Q (Q x) = Q x := irrelevantProj_idem τ hτ x
+    have hqp (k : ℕ) (x) : Q ((D ^ k) (Q x)) = (D ^ k) (Q x) := by
+      cases k with
+      | zero => exact hi x
+      | succ k => rw [pow_succ_apply']; exact hi _
+    have hsrc (k : ℕ) (x) : sourceReading H τ k x =
+        traceEnv (liouvillian H (Q ((D ^ k) (Q x)))) := rfl
+    have hmem (x) : x ∈ S ↔ ∀ k, sourceReading H τ k x = 0 := by
+      simp only [S, silentStarts, Submodule.mem_iInf, LinearMap.mem_ker]
+    have hb : S ≤ LinearMap.ker (traceEnv ∘ₗ liouvillian H ∘ₗ Q) := fun x hx ↦ by
+      have := (hmem x).mp hx 0
+      rw [hsrc] at this
+      change traceEnv (liouvillian H (Q x)) = 0
+      rw [← hi x]; exact this
+    have hd : S ≤ S.comap D := fun x hx ↦ (hmem _).mpr fun k ↦ by
+      have := (hmem x).mp hx (k + 1)
+      rw [hsrc, pow_succ] at this
+      rw [hsrc]
+      have e : (D ^ k) (Q (D x)) = (D ^ k) (D (Q x)) := by
+        change (D ^ k) (Q (Q (liouvillian H (Q x)))) = (D ^ k) (Q (liouvillian H (Q (Q x))))
+        rw [hi, hi]
+      rw [e]; exact this
+    let b' := S.liftQ _ hb
+    let d' : Module.End ℂ (_ ⧸ S) := S.mapQ S D hd
+    let c' := S.mkQ ∘ₗ Q ∘ₗ liouvillian H ∘ₗ attachRef τ
+    have hdk (k : ℕ) (x) : (d' ^ k) (S.mkQ x) = S.mkQ ((D ^ k) x) := by
+      induction k with
+      | zero => rfl
+      | succ k ih => rw [pow_succ_apply', pow_succ_apply', ih]; rfl
+    let e := (Module.finBasis ℂ (Matrix (m × n) (m × n) ℂ ⧸ S)).equivFun
+    refine ⟨Module.finrank ℂ (Matrix (m × n) (m × n) ℂ ⧸ S), b' ∘ₗ (e.symm : _ →ₗ[ℂ] _), (e : _ →ₗ[ℂ] _) ∘ₗ d' ∘ₗ (e.symm : _ →ₗ[ℂ] _),
+      (e : _ →ₗ[ℂ] _) ∘ₗ c', fun k ↦ LinearMap.ext fun σ ↦ ?_, ?_⟩
+    · have hek (x) : (((e : _ →ₗ[ℂ] _) ∘ₗ d' ∘ₗ (e.symm : _ →ₗ[ℂ] _) :
+          Module.End ℂ (Fin _ → ℂ)) ^ k) (e x) = e ((d' ^ k) x) := by
+        induction k with
+        | zero => rfl
+        | succ k ih =>
+          rw [pow_succ_apply', pow_succ_apply', ih]
+          simp
+      change traceEnv (liouvillian H (Q ((D ^ k) (Q (liouvillian H (attachRef τ σ)))))) =
+        b' (e.symm (_ : Fin _ → ℂ))
+      refine Eq.trans ?_ (congrArg (fun y ↦ b' (e.symm y)) (hek (c' σ))).symm
+      rw [LinearEquiv.symm_apply_apply]
+      change _ = b' ((d' ^ k) (S.mkQ _))
+      rw [hdk]
+      rfl
+    · rw [finrank_seen H τ hτ, add_comm]
+end Generic
 end Count
 
 end HiddenState
