@@ -50,6 +50,9 @@ does not affect derivatives. Nothing here concerns infinite environments, decay 
 Markov limit.
 -/
 
+-- The value set in `lakefile.toml`, repeated so that this file reads the same when compiled alone.
+set_option maxSynthPendingDepth 3
+
 @[expose] public section
 
 namespace HiddenState
